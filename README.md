@@ -81,7 +81,7 @@ Never commit `.env` files.
 
 ## Testing
 
-121 automated tests (Vitest) cover forecasting, stock assessment, risk scoring, redistribution, allocation,
+124 automated tests (Vitest) cover forecasting, stock assessment, risk scoring, redistribution, allocation,
 distribution, workforce, validation, authorization and accessibility contrast. Integration tests run the real
 SQL migrations and RLS policies against an in-memory Postgres. CI runs lint, typecheck, tests with coverage
 and a production build on every push. See [TESTING.md](TESTING.md).

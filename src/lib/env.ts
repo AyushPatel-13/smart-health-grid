@@ -16,6 +16,15 @@ export function isDemoMode(): boolean {
   return getDataMode() === "demo";
 }
 
+/**
+ * In-app "Reset demo data" re-seeds the whole database in the running server,
+ * which needs far more memory than small hosts provide. Set
+ * SHG_DISABLE_DEMO_RESET=1 on such hosts (e.g. the free Render demo).
+ */
+export function isDemoResetEnabled(): boolean {
+  return isDemoMode() && process.env.SHG_DISABLE_DEMO_RESET !== "1";
+}
+
 export function sessionSecret(): string {
   const secret = process.env.SHG_SESSION_SECRET;
   if (secret && secret.length >= 32) return secret;

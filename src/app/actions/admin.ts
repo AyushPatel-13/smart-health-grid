@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { hashPassword } from "@/lib/auth/password";
 import { can } from "@/lib/auth/permissions";
-import { getDataMode } from "@/lib/env";
+import { getDataMode, isDemoResetEnabled } from "@/lib/env";
 import { resetDemoDatabase, withSystem, withUser } from "@/lib/db";
 import { todayIST } from "@/lib/dates";
 import { loadSnapshots } from "@/lib/data/snapshot";
@@ -117,7 +117,7 @@ export async function saveUserAction(input: unknown) {
 
 export async function resetDemoAction() {
   return runAction(z.object({}), {}, async (user) => {
-    if (!can(user, "demo:reset") || getDataMode() !== "demo") return fail("FORBIDDEN");
+    if (!can(user, "demo:reset") || !isDemoResetEnabled()) return fail("FORBIDDEN");
     await resetDemoDatabase();
     return ok("demo.resetDone");
   });

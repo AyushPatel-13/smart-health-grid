@@ -19,3 +19,7 @@ services:
         generateValue: true
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
+      # Hide the in-app "Reset demo data" button: re-seeding at runtime
+      # would exceed the free instance's memory and crash the demo.
+      - key: SHG_DISABLE_DEMO_RESET
+        value: "1"

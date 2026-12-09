@@ -6,7 +6,7 @@ import { Badge, Card, CardBody, CardHeader, PageHeader } from "@/components/ui/p
 import { opStatusTone } from "@/components/ui/tones";
 import { requireRole } from "@/lib/auth/user";
 import { withUser } from "@/lib/db";
-import { isDemoMode } from "@/lib/env";
+import { isDemoMode, isDemoResetEnabled } from "@/lib/env";
 import { formatNumber, localName } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
 
@@ -18,6 +18,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const tab = sp.tab === "users" ? "users" : "facilities";
   const { t, locale } = await getI18n();
   const demo = isDemoMode();
+  const resetEnabled = isDemoResetEnabled();
   const [facilities, districts, users] = await withUser(user.id, async (q) => [
     await q.query<{
       id: string; code: string; name: string; name_hi: string | null; facility_type: "PHC" | "CHC"; district_id: string; district: string;
@@ -150,7 +151,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           </Table>
         </Card>
       )}
-      {demo && (
+      {resetEnabled && (
         <Card className="mt-4">
           <CardHeader title={t("admin.demoTools")} subtitle={t("demo.banner")} />
           <CardBody>
