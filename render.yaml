@@ -1,0 +1,19 @@
+# Render Blueprint — free-tier deployment of Smart Health Grid in demo mode
+# (embedded PGlite database with synthetic data; no external services or keys).
+services:
+  - type: web
+    name: smart-health-grid
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /login
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SHG_DATA_MODE
+        value: demo
+      - key: SHG_SESSION_SECRET
+        generateValue: true
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
