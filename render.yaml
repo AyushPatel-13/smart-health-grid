@@ -5,7 +5,9 @@ services:
     name: smart-health-grid
     runtime: node
     plan: free
-    buildCommand: npm ci && npm run build
+    # Seed the embedded demo database at build time: first-run seeding at
+    # runtime needs ~470 MB and would exceed the 512 MB free instance.
+    buildCommand: npm ci && npm run build && npm run db:reset
     startCommand: npm start
     healthCheckPath: /login
     envVars:
@@ -17,3 +19,5 @@ services:
         generateValue: true
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=320
