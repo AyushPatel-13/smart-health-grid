@@ -5,6 +5,7 @@ import { toDbError, withSystem } from "../db";
 import { todayIST } from "../dates";
 import { evaluateAll } from "../engine/evaluate";
 import { fail, type ActionResult } from "./result";
+import { invalidateSnapshots } from "../data/snapshot-cache";
 
 function fieldErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};
@@ -35,6 +36,9 @@ export async function runAction<S extends z.ZodType>(
     const e = toDbError(err);
     if (e.code === "UNKNOWN" || e.code === "INVALID_INPUT") console.error("[shg] action failed:", e.message);
     return fail(e.code);
+  } finally {
+    // Any action may have changed data: drop cached analytics snapshots.
+    invalidateSnapshots();
   }
 }
 

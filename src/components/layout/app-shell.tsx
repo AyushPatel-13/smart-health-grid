@@ -32,7 +32,7 @@ import {
   Map as MapIcon,
   Siren,
 } from "lucide-react";
-import { logoutAction, setLocaleAction } from "@/app/actions/auth";
+import { logoutAction } from "@/app/actions/auth";
 import { useI18n } from "@/lib/i18n/client";
 import type { AppUser } from "@/lib/auth/permissions";
 import { cn } from "@/components/ui/primitives";
@@ -104,16 +104,28 @@ function NavLinks({ sections, onNavigate, alertCount }: { sections: NavSection[]
 }
 
 export function LanguageSwitch() {
-  const { locale, t } = useI18n();
+  const { locale, t, switchLocale } = useI18n();
   const router = useRouter();
   const [pending, start] = useTransition();
-  const change = (l: "en" | "hi") =>
-    start(async () => {
-      await setLocaleAction(l);
-      router.refresh();
-    });
+  // Flip the interface instantly on the client, then refresh the
+  // server-rendered page content in the background.
+  const change = (l: "en" | "hi") => {
+    if (l === locale) return;
+    void switchLocale(l).then(() => start(() => router.refresh()));
+  };
+  // While the server-rendered content is still in the old language, dim it
+  // slightly so mixed-language text does not flash (see globals.css).
+  useEffect(() => {
+    const root = document.documentElement;
+    if (pending) root.dataset.localeSwitching = "";
+    else delete root.dataset.localeSwitching;
+    return () => {
+      delete root.dataset.localeSwitching;
+    };
+  }, [pending]);
   return (
     <div role="group" aria-label={t("nav.language")} className="inline-flex rounded-lg bg-slate-100 p-0.5 text-[13px]" aria-busy={pending}>
+      {pending && <span aria-hidden className="mr-1.5 ml-1 inline-block h-3 w-3 animate-spin self-center rounded-full border-2 border-slate-300 border-t-slate-600" />}
       {(["en", "hi"] as const).map((l) => (
         <button
           key={l}

@@ -1,3 +1,4 @@
+import { invalidateSnapshots } from "../data/snapshot-cache";
 import { withSystem } from "../db";
 import { claimWindow, dueWindows, ensureOpenWindow, markWindowFailed, processClaimedWindow } from "./service";
 
@@ -27,5 +28,6 @@ export async function runDueAllocations(trigger: string) {
   }
   // Keep a window open for new registrations.
   await withSystem((q) => ensureOpenWindow(q));
+  if (results.some((r) => r.status !== "skipped")) invalidateSnapshots();
   return results;
 }

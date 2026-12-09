@@ -9,6 +9,7 @@ import { clearPatientSession, getPatientSession, setPatientSession } from "@/lib
 import { can, canWriteFacility } from "@/lib/auth/permissions";
 import { getCurrentUser } from "@/lib/auth/user";
 import { isValidDay } from "@/lib/dates";
+import { invalidateSnapshots } from "@/lib/data/snapshot-cache";
 import { isDemoMode } from "@/lib/env";
 import { toDbError, withSystem, withUser } from "@/lib/db";
 import { audit } from "@/lib/actions/audit";
@@ -107,6 +108,7 @@ export async function registerAction(input: unknown): Promise<ActionResult<{ pat
     });
     if (!staff) await setPatientSession(result.reg.patientId);
     const em = "emergency" in result.req ? (result.req.emergency as { name: string; km: number } | null) : null;
+    invalidateSnapshots();
     return ok(undefined, undefined, {
       patientCode: result.reg.patientCode,
       pin: result.reg.pin,
@@ -151,6 +153,7 @@ export async function patientCancelAction(input: unknown): Promise<ActionResult>
       if (!own.length) throw new Error("APPOINTMENT_NOT_FOUND");
       await cancelAppointment(q, p.data.appointmentId, `Patient: ${p.data.reason}`, null);
     });
+    invalidateSnapshots();
     return ok("patient.cancelled");
   } catch (err) {
     return mapError(err);
@@ -177,6 +180,7 @@ export async function patientNewRequestAction(input: unknown): Promise<ActionRes
         preferredFacilityId: p.data.preferredFacilityId, idempotencyKey: p.data.idempotencyKey,
       }),
     );
+    invalidateSnapshots();
     return ok("patient.requestSubmitted");
   } catch (err) {
     return mapError(err);

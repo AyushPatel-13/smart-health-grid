@@ -4,6 +4,7 @@ import { requireUser } from "../auth/user";
 import { withUser } from "../db";
 import { todayIST } from "../dates";
 import { loadSnapshots, toStockPositions } from "./snapshot";
+import { cachedSnapshot } from "./snapshot-cache";
 import { recommendTransfers } from "../analytics/redistribution";
 
 // Request-scoped loaders. Every query runs under the signed-in user's RLS
@@ -12,7 +13,9 @@ import { recommendTransfers } from "../analytics/redistribution";
 export const getSnapshots = cache(async () => {
   const user = await requireUser();
   const today = todayIST();
-  const snaps = await withUser(user.id, (q) => loadSnapshots(q, { today }));
+  // Reused across requests for a short time (see snapshot-cache.ts) so that
+  // language switches and repeat visits do not recompute the analytics.
+  const snaps = await cachedSnapshot(`${user.id}|${today}`, () => withUser(user.id, (q) => loadSnapshots(q, { today })));
   return { user, today, snaps };
 });
 
