@@ -29,6 +29,8 @@ import {
   Truck,
   Stethoscope,
   MapPinCheck,
+  Map as MapIcon,
+  Siren,
 } from "lucide-react";
 import { logoutAction, setLocaleAction } from "@/app/actions/auth";
 import { useI18n } from "@/lib/i18n/client";
@@ -58,6 +60,8 @@ const ICONS: Record<IconName, typeof Activity> = {
   distribution: Truck,
   workforce: Stethoscope,
   myAttendance: MapPinCheck,
+  twin: MapIcon,
+  overload: Siren,
 };
 
 function NavLinks({ sections, onNavigate, alertCount }: { sections: NavSection[]; onNavigate?: () => void; alertCount: number }) {

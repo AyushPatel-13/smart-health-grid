@@ -22,7 +22,9 @@ export type IconName =
   | "register"
   | "distribution"
   | "workforce"
-  | "myAttendance";
+  | "myAttendance"
+  | "twin"
+  | "overload";
 
 export interface NavItem {
   href: string;
@@ -42,6 +44,8 @@ export function navFor(role: Role, facilityId: string | null): NavSection[] {
       label: "nav.sectionOverview",
       items: [
         { href: "/dashboard", label: "nav.dashboard", icon: "dashboard" },
+        { href: "/twin", label: "nav.twin", icon: "twin" },
+        { href: "/overload", label: "nav.overload", icon: "overload" },
         role === "facility_staff" && facilityId
           ? { href: `/facilities/${facilityId}`, label: "nav.myFacility", icon: "facilities" }
           : { href: "/facilities", label: "nav.facilities", icon: "facilities" },
