@@ -1,6 +1,5 @@
 "use server";
 
-import { headers } from "next/headers";
 import { z } from "zod";
 import { runDueAllocations } from "@/lib/allocation/runner";
 import { recommendFacilities } from "@/lib/allocation/recommend";
@@ -14,19 +13,8 @@ import { isDemoMode } from "@/lib/env";
 import { toDbError, withSystem, withUser } from "@/lib/db";
 import { audit } from "@/lib/actions/audit";
 import { fail, ok, type ActionResult } from "@/lib/actions/result";
+import { throttle, throttleKey } from "@/lib/actions/throttle";
 import { runAction } from "@/lib/actions/run";
-
-// --- simple per-instance throttle for public endpoints ----------------------
-const hits = new Map<string, number[]>();
-async function throttle(bucket: string, limit: number, windowMs: number): Promise<boolean> {
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  const key = `${bucket}:${ip}`;
-  const now = Date.now();
-  const list = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
-  list.push(now);
-  hits.set(key, list);
-  return list.length > limit;
-}
 
 const PUBLIC_ERRORS = new Set(["CONSENT_REQUIRED", "SLOT_TOO_SOON", "PREFERRED_NOT_ELIGIBLE", "PATIENT_NOT_FOUND", "SERVICE_NOT_FOUND", "APPOINTMENT_NOT_FOUND", "APPOINTMENT_NOT_ACTIVE"]);
 function mapError(err: unknown): ActionResult {
@@ -129,7 +117,7 @@ const loginSchema = z.object({ patientCode: z.string().trim().min(6).max(20), pi
 export async function patientLoginAction(input: unknown): Promise<ActionResult> {
   const p = loginSchema.safeParse(input);
   if (!p.success) return fail("patient.invalidAccess");
-  if (await throttle("patient-login", 10, 10 * 60_000)) return fail("patient.rateLimited");
+  if ((await throttle("patient-login", 20, 10 * 60_000)) || throttleKey("pin", p.data.patientCode.toUpperCase(), 10, 60 * 60_000)) return fail("patient.rateLimited");
   const pid = await withSystem((q) => verifyPatientAccess(q, p.data.patientCode, p.data.pin));
   if (!pid) return fail("patient.invalidAccess");
   await setPatientSession(pid);

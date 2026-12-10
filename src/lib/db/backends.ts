@@ -4,7 +4,7 @@ import type { DbBackend, Queryable } from "./types";
 
 // Normalise column types so both backends return identical JS values:
 //   date -> "YYYY-MM-DD", timestamp(tz) -> ISO string, numeric/int8 -> number.
-const OID = { INT8: 20, NUMERIC: 1700, DATE: 1082, TIMESTAMP: 1114, TIMESTAMPTZ: 1184 };
+const OID = { JSON: 114, JSONB: 3802, INT8: 20, NUMERIC: 1700, DATE: 1082, TIMESTAMP: 1114, TIMESTAMPTZ: 1184 };
 
 function parseTimestamp(v: string): string {
   let s = v.replace(" ", "T");
@@ -94,7 +94,17 @@ export async function postgresBackend(url: string): Promise<DbBackend> {
     prepare: false, // required for Supabase transaction pooler
     max: Number(process.env.DATABASE_POOL_MAX ?? 5),
     idle_timeout: 20,
+    onnotice: () => {},
+    // Managed databases are reached over the internet: always encrypt.
+    ssl: /@(localhost|127\.0\.0\.1)[:/]/.test(url) ? false : "require",
     types: {
+      // Callers pass JSON already serialised; do not serialise it twice.
+      shgJson: {
+        to: OID.JSONB,
+        from: [OID.JSON, OID.JSONB],
+        serialize: (x: unknown) => (typeof x === "string" ? x : JSON.stringify(x)),
+        parse: (x: string) => JSON.parse(x),
+      },
       shgInt8: { to: OID.INT8, from: [OID.INT8], serialize: (x: number) => String(x), parse: (x: string) => Number(x) },
       shgNumeric: { to: OID.NUMERIC, from: [OID.NUMERIC], serialize: (x: number) => String(x), parse: (x: string) => Number(x) },
       shgDate: { to: OID.DATE, from: [OID.DATE], serialize: (x: string) => x, parse: (x: string) => x },

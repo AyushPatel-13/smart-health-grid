@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { isDemoResetEnabled } from "@/lib/env";
+import { isDemoMode, isDemoResetEnabled, usesHostedDatabase, usesLocalAuth } from "@/lib/env";
 
 describe("isDemoResetEnabled", () => {
   it("allows the in-app reset in demo mode by default", () => {
@@ -12,6 +12,19 @@ describe("isDemoResetEnabled", () => {
     vi.stubEnv("SHG_DATA_MODE", "demo");
     vi.stubEnv("SHG_DISABLE_DEMO_RESET", "1");
     expect(isDemoResetEnabled()).toBe(false);
+  });
+
+  it("is never available on a permanent database, where it would erase real sign-ups", () => {
+    vi.stubEnv("SHG_DATA_MODE", "auto");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("DATABASE_URL", "postgres://test@localhost/test");
+    vi.stubEnv("SHG_DISABLE_DEMO_RESET", "");
+    expect(usesHostedDatabase()).toBe(true);
+    expect(usesLocalAuth()).toBe(true);
+    expect(isDemoMode()).toBe(false);
+    expect(isDemoResetEnabled()).toBe(false);
+    vi.stubEnv("SHG_DATA_MODE", "demo");
+    expect(usesHostedDatabase()).toBe(false);
   });
 
   it("is never available outside demo mode", () => {

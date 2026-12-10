@@ -1,20 +1,28 @@
-# Render Blueprint — free-tier deployment of Smart Health Grid in demo mode
-# (embedded PGlite database with synthetic data; no external services or keys).
+# Render Blueprint — free-tier deployment of Smart Health Grid.
+# With DATABASE_URL set (in the Render dashboard, never here) accounts and
+# bookings are kept permanently in that Postgres/Supabase database. Without it
+# the site falls back to a throwaway demo database built at deploy time.
 services:
   - type: web
     name: smart-health-grid
     runtime: node
     plan: free
-    # Seed the embedded demo database at build time: first-run seeding at
+    # db:setup prepares the permanent database and never resets it. Without
+    # DATABASE_URL: seed the embedded demo database at build time: first-run seeding at
     # runtime needs ~470 MB and would exceed the 512 MB free instance.
-    buildCommand: npm ci && npm run build && npm run db:reset
+    buildCommand: npm ci && npm run build && npm run db:setup
     startCommand: NODE_OPTIONS=--max-old-space-size=320 npm start
     healthCheckPath: /login
     envVars:
       - key: NODE_VERSION
         value: "22"
       - key: SHG_DATA_MODE
-        value: demo
+        value: auto
+      # Secrets: typed into the Render dashboard, never committed.
+      - key: DATABASE_URL # Supabase > Connect > Transaction pooler
+        sync: false
+      - key: SHG_STAFF_PASSWORD # 10+ characters; password of the sample staff accounts
+        sync: false
       - key: SHG_SESSION_SECRET
         generateValue: true
       - key: NEXT_TELEMETRY_DISABLED

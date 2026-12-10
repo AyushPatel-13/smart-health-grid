@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-// Optimistic gate only: redirects anonymous visitors to /login and refreshes
+// Optimistic gate only: redirects anonymous visitors from staff pages to /login and refreshes
 // the Supabase session cookie. Real authorisation happens on the server
 // (getCurrentUser + role checks) and in Postgres RLS.
 
-const PUBLIC = ["/login", "/register", "/patient"];
+const PUBLIC = ["/login", "/register", "/patient", "/book", "/centres", "/help", "/privacy", "/signin", "/signup", "/forgot"];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -46,5 +46,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/health|api/cron).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw.js|offline.html|api/health|api/cron).*)"],
 };

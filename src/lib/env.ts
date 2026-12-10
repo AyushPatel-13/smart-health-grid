@@ -12,8 +12,22 @@ export function getDataMode(): DataMode {
   return hasSupabase ? "supabase" : "demo";
 }
 
-export function isDemoMode(): boolean {
+/**
+ * A hosted Postgres database (e.g. Supabase) holds the data, so it is
+ * permanent. Needs only DATABASE_URL; the Supabase Auth keys are optional.
+ */
+export function usesHostedDatabase(): boolean {
+  return process.env.SHG_DATA_MODE !== "demo" && !!process.env.DATABASE_URL;
+}
+
+/** Staff passwords are checked by this app instead of by Supabase Auth. */
+export function usesLocalAuth(): boolean {
   return getDataMode() === "demo";
+}
+
+/** Throwaway embedded database with published sample accounts. */
+export function isDemoMode(): boolean {
+  return getDataMode() === "demo" && !usesHostedDatabase();
 }
 
 /**

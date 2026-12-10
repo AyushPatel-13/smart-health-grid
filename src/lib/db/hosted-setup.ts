@@ -1,0 +1,48 @@
+import { hashPassword } from "../auth/password";
+import { todayIST } from "../dates";
+import { listMigrationFiles, readMigration } from "./backends";
+import { DEMO_ACCOUNTS, isSeeded, seedDemoData } from "./seed";
+import type { DbBackend } from "./types";
+import { dailyUpkeep } from "./upkeep";
+
+export const MIN_STAFF_PASSWORD = 10;
+
+/**
+ * Prepare a hosted Postgres (Supabase) database. Safe to run on every deploy:
+ * applies migrations not applied yet, adds the fictional centres only if the
+ * database is empty, and never deletes or resets anything.
+ */
+export async function setupHostedDatabase(backend: DbBackend, staffPassword: string, log: (m: string) => void = () => {}) {
+  if (staffPassword.length < MIN_STAFF_PASSWORD) {
+    throw new Error(`SHG_STAFF_PASSWORD must be set to at least ${MIN_STAFF_PASSWORD} characters.`);
+  }
+  await backend.transaction(async (q) => {
+    await q.query(`create schema if not exists app_meta`);
+    await q.query(`create table if not exists app_meta.migrations (name text primary key, applied_at timestamptz not null default now())`);
+  });
+  for (const file of listMigrationFiles()) {
+    const ran = await backend.transaction(async (q) => {
+      await q.query(`select pg_advisory_xact_lock(20261018)`);
+      if ((await q.query(`select 1 from app_meta.migrations where name = $1`, [file])).length) return false;
+      await q.query(readMigration(file));
+      await q.query(`insert into app_meta.migrations (name) values ($1)`, [file]);
+      return true;
+    });
+    if (ran) log(`Applied ${file}`);
+  }
+  const seeded = await backend.transaction((q) => isSeeded(q));
+  if (!seeded) {
+    await seedDemoData(backend, { staffPassword });
+    log("Added the fictional centres and sample records.");
+  }
+  await backend.transaction(async (q) => {
+    await q.query(`select set_config('timezone', 'Asia/Kolkata', true)`);
+    // The sample accounts' published password must never work on a site that
+    // holds real sign-ups, so the private one is applied on every run.
+    await q.query(`update auth.users set encrypted_password = $1 where email = any($2::text[])`, [
+      hashPassword(staffPassword),
+      DEMO_ACCOUNTS.map((a) => a.email),
+    ]);
+    await dailyUpkeep(q, todayIST());
+  });
+}

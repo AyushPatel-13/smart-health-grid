@@ -11,8 +11,9 @@ explainable forecasts and recommendations that a district officer approves befor
 
 ## Try it in 2 minutes
 
-1. Open the live demo. On the sign-in page, click a demo account to fill the form, then **Sign in**.
-   All demo accounts use the password shown on that page (`Demo@1234`).
+1. Run it locally (below) and open **/login**. On the sign-in page, click a demo account to fill the form, then **Sign in**.
+   In demo mode all demo accounts use the password shown on that page. A site with a permanent
+   database uses a private staff password instead, because it holds real sign-ups.
 2. Suggested tour as **Dr. Kavita Rao (Demo District Admin)**:
    - **Dashboard**: district risk at a glance, with the reason behind every score.
    - **Digital twin map**: every centre on one map; switch layers (demand, stock, beds, doctors, diagnostics, alerts).
@@ -20,7 +21,7 @@ explainable forecasts and recommendations that a district officer approves befor
    - **Redistribution / Distribution**: stock transfer suggestions, emergency borrowing with a lender ledger, and a near-expiry optimizer.
    - **Workforce**: doctor workload and approval-based redeployment.
    - **Alerts, Reports, Audit**: every action is logged.
-3. Patient side (no login): **/register** gives a Patient ID and PIN; centres are allocated fairly by distance in hourly batches. **/patient** shows status, queue position and estimated wait.
+3. Public side: open **/** and choose **Sign up**. Anyone can create an account with a mobile number, pick a service, centre and time, and get a confirmed seat with a printable slip. Staff can also register patients at **/register**, where requests are allocated fairly by distance in hourly batches.
 4. Switch the language to **हिंदी** from the top bar.
 
 | Demo account | Role | Can do |
@@ -76,7 +77,11 @@ Useful scripts:
 | `npm run db:reset` | Recreate the local demo database (stop `npm run dev` first) |
 
 Configuration is via environment variables. Demo mode needs only `SHG_SESSION_SECRET`.
-Supabase mode uses `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`.
+**Permanent database:** set `DATABASE_URL` (Supabase > Connect > Transaction pooler) and `SHG_STAFF_PASSWORD`
+(10+ characters), then run `npm run db:setup`. It applies missing migrations, adds the fictional centres to an
+empty database, and never resets existing data.
+
+Optional Supabase Auth mode for staff uses `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`.
 Never commit `.env` files.
 
 ## Testing

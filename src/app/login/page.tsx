@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { HeartPulse } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/user";
-import { isDemoMode } from "@/lib/env";
+import { getDataMode, isDemoMode } from "@/lib/env";
 import { getI18n } from "@/lib/i18n/server";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/lib/db/seed";
 import { LoginForm } from "./login-form";
@@ -42,7 +42,7 @@ export default async function LoginPage() {
               <span className="font-semibold">{t("app.name")}</span>
             </div>
             <h1 className="text-xl font-semibold">{t("login.title")}</h1>
-            <p className="mt-1 text-sm text-ink-muted">{demo ? t("login.subtitle") : t("login.supabaseHint")}</p>
+            <p className="mt-1 text-sm text-ink-muted">{getDataMode() === "supabase" ? t("login.supabaseHint") : t("login.subtitle")}</p>
             <LoginForm
               demoAccounts={demo ? DEMO_ACCOUNTS.map((a) => ({ email: a.email, fullName: a.fullName, role: a.role })) : []}
               demoPassword={demo ? DEMO_PASSWORD : null}

@@ -1,5 +1,5 @@
 import path from "node:path";
-import { getDataMode } from "../env";
+import { isDemoMode, usesHostedDatabase } from "../env";
 import { migratePGlite, openPGlite, pgliteBackend, postgresBackend } from "./backends";
 import { toDbError, type DbBackend, type Queryable } from "./types";
 
@@ -16,7 +16,7 @@ function pgliteDataDir(): string | undefined {
 }
 
 async function initBackend(): Promise<DbBackend> {
-  if (getDataMode() === "supabase") {
+  if (usesHostedDatabase()) {
     return postgresBackend(process.env.DATABASE_URL!);
   }
   const db = await openPGlite(pgliteDataDir());
@@ -88,7 +88,7 @@ export async function withSystem<R>(fn: (q: Queryable) => Promise<R>): Promise<R
 
 /** Demo mode only: wipe and re-seed the embedded database in place. */
 export async function resetDemoDatabase(): Promise<void> {
-  if (getDataMode() !== "demo") throw new Error("Reset is only available in demo mode");
+  if (!isDemoMode()) throw new Error("Reset is only available in demo mode");
   const backend = await getDb();
   const { seedDemoData } = await import("./seed");
   await seedDemoData(backend, { reset: true });

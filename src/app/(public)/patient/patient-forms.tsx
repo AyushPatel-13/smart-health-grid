@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { patientCancelAction, patientLoginAction, patientLogoutAction, patientNewRequestAction } from "@/app/actions/patients";
+import { patientCancelAction, patientLoginAction, patientNewRequestAction } from "@/app/actions/patients";
 import { Field, inputClass } from "@/components/ui/form";
 import { Notice, buttonClass } from "@/components/ui/primitives";
 import { useI18n } from "@/lib/i18n/client";
@@ -12,7 +12,7 @@ function useResultText() {
   return (error: string) => tx(error.includes(".") ? error : `errors.${error}`);
 }
 
-export function PatientLoginForm() {
+export function PatientLoginForm({ next }: { next: string }) {
   const { t } = useI18n();
   const router = useRouter();
   const errText = useResultText();
@@ -28,8 +28,10 @@ export function PatientLoginForm() {
         setError(null);
         start(async () => {
           const r = await patientLoginAction({ patientCode: code, pin });
-          if (r.ok) router.refresh();
-          else setError(errText(r.error));
+          if (r.ok) {
+            router.push(next);
+            router.refresh();
+          } else setError(errText(r.error));
         });
       }}
     >
@@ -44,17 +46,6 @@ export function PatientLoginForm() {
         {pending ? t("common.loading") : t("patient.signIn")}
       </button>
     </form>
-  );
-}
-
-export function PatientLogoutButton() {
-  const { t } = useI18n();
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  return (
-    <button type="button" className={buttonClass("secondary")} disabled={pending} onClick={() => start(async () => { await patientLogoutAction(); router.refresh(); })}>
-      {t("patient.signOut")}
-    </button>
   );
 }
 

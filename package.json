@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "db:setup": "tsx scripts/db.ts setup",
     "db:reset": "tsx scripts/db.ts reset",
     "db:summary": "tsx scripts/db.ts summary",
     "db:seed:supabase": "tsx scripts/db.ts seed:supabase",

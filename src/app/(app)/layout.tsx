@@ -3,7 +3,7 @@ import { ConnectivityBar, ServiceWorkerRegistrar } from "@/components/offline/co
 import { navFor } from "@/components/layout/nav-config";
 import { requireUser } from "@/lib/auth/user";
 import { withUser } from "@/lib/db";
-import { isDemoMode } from "@/lib/env";
+import { usesLocalAuth } from "@/lib/env";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
@@ -11,7 +11,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     q.query<{ n: number }>(`select count(*)::int as n from public.alerts where status <> 'resolved' and severity = 'critical'`),
   );
   return (
-    <AppShell user={user} sections={navFor(user.role, user.facilityId)} alertCount={n} demoMode={isDemoMode()}>
+    <AppShell user={user} sections={navFor(user.role, user.facilityId)} alertCount={n} demoMode={usesLocalAuth()}>
       <ServiceWorkerRegistrar />
       <div className="-mx-4 -mt-5 mb-4 sm:-mx-6 sm:-mt-6">
         <ConnectivityBar />

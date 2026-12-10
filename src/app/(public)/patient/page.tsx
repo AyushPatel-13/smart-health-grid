@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
-import { Badge, Card, CardBody, CardHeader, EmptyState, Notice, PageHeader } from "@/components/ui/primitives";
-import { getPatientSession } from "@/lib/auth/patient-session";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Badge, ButtonLink, Card, CardHeader, EmptyState, Notice, PageHeader } from "@/components/ui/primitives";
+import { getCurrentPatient } from "@/lib/booking/current";
 import { withSystem } from "@/lib/db";
 import { formatDateTime, formatDay, localName } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
 import { todayIST } from "@/lib/dates";
 import { loadLiveQueues } from "@/lib/operations/live";
-import { AlternativeButton, CancelAppointmentForm, PatientLoginForm, PatientLogoutButton } from "./patient-forms";
+import { AlternativeButton, CancelAppointmentForm } from "./patient-forms";
 
 export const metadata: Metadata = { title: "My appointments" };
 
@@ -20,23 +22,12 @@ const statusTone: Record<string, "warning" | "success" | "neutral" | "critical" 
 
 export default async function PatientPage() {
   const { t, tx, locale } = await getI18n();
-  const pid = await getPatientSession();
-  if (!pid) {
-    return (
-      <>
-        <PageHeader title={t("patient.statusTitle")} subtitle={t("patient.statusLogin")} />
-        <Card className="max-w-md">
-          <CardBody>
-            <PatientLoginForm />
-          </CardBody>
-        </Card>
-      </>
-    );
-  }
+  const current = await getCurrentPatient();
+  if (!current) redirect("/signin");
+  const pid = current.id;
 
   // System context, but every query is filtered to THIS patient only.
   const data = await withSystem(async (q) => {
-    const [patient] = await q.query<{ patient_code: string; full_name: string }>(`select patient_code, full_name from public.patients where id = $1`, [pid]);
     const requests = await q.query<{
       id: string; request_code: string; status: string; slot_date: string; start_time: string; service: string; service_hi: string | null;
       service_id: string; cutoff_at: string | null; appointment_id: string | null; appt_status: string | null; facility: string | null;
@@ -73,11 +64,8 @@ export default async function PatientPage() {
       const doctors = lv.doctorsVerifiedNow || lv.doctorsRosteredNow;
       wait = doctors ? Math.round(((visit.ahead + 1) / doctors) * lv.consultMinutes) : null;
     }
-    return { patient, requests, notes, visit: visit ?? null, wait };
+    return { requests, notes, visit: visit ?? null, wait };
   });
-  if (!data.patient) {
-    return <EmptyState title={t("patient.invalidAccess")} />;
-  }
   const waitNote = data.notes.find((n) => n.kind === "waitlisted" && Array.isArray((n.params as { alternatives?: unknown[] }).alternatives));
   const waitReq = waitNote ? data.requests.find((r) => r.id === waitNote.request_id && r.status === "waitlisted") : null;
   const alternatives = waitReq ? ((waitNote!.params as { alternatives: { facility: string; facilityId: string; date: string; time: string; km: number }[] }).alternatives ?? []) : [];
@@ -86,8 +74,8 @@ export default async function PatientPage() {
     <>
       <PageHeader
         title={t("patient.statusTitle")}
-        subtitle={`${data.patient.full_name} · ${t("patient.patientId")}: ${data.patient.patient_code}`}
-        actions={<PatientLogoutButton />}
+        subtitle={`${current.full_name} · ${t("patient.patientId")}: ${current.patient_code}`}
+        actions={<ButtonLink variant="primary" href="/book">{t("site.nav.book")}</ButtonLink>}
       />
       <div className="space-y-4">
         {data.visit && (
@@ -136,6 +124,9 @@ export default async function PatientPage() {
                         {t("patient.distance")}: ~{r.distance_km} km ({t("patient.distanceMethod")}) · {tx(`patient.apptStatus.${r.appt_status}`)}
                         {r.preference_rank && r.preference_rank > 1 ? ` · ${t("allocation.choice")} ${r.preference_rank}` : ""}
                       </p>
+                      <Link href={`/patient/slip/${r.appointment_id}`} className="mt-1 block w-fit font-medium text-brand-700 underline">
+                        {t("site.slip.view")}
+                      </Link>
                       {r.appt_status === "confirmed" && <CancelAppointmentForm appointmentId={r.appointment_id} />}
                     </div>
                   )}

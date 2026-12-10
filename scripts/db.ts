@@ -1,6 +1,8 @@
 /* Database CLI for Smart Health Grid.
  *
  *   npm run db:reset           Recreate the embedded demo database (PGlite) and seed it.
+ *   npm run db:setup           Prepare the database for hosting: the permanent one if
+ *                              DATABASE_URL is set (never resets it), else the demo one.
  *   npm run db:summary         Print a summary of derived metrics from the demo database.
  *   npm run db:seed:supabase   Seed a Supabase project (needs DATABASE_URL,
  *                              NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY).
@@ -15,6 +17,8 @@ import { DEMO_ACCOUNTS, DEMO_PASSWORD, seedDemoData } from "../src/lib/db/seed";
 import { loadSnapshots, toStockPositions } from "../src/lib/data/snapshot";
 import { recommendTransfers } from "../src/lib/analytics/redistribution";
 import { todayIST } from "../src/lib/dates";
+import { usesHostedDatabase } from "../src/lib/env";
+import { setupHostedDatabase } from "../src/lib/db/hosted-setup";
 
 const dataDir = path.resolve(process.cwd(), process.env.PGLITE_DATA_DIR ?? ".data/pglite");
 
@@ -91,10 +95,22 @@ async function seedSupabase() {
   process.exit(0);
 }
 
+/**
+ * Used by the hosting build. With DATABASE_URL: prepare the permanent
+ * database (never resets it). Without: build the throwaway demo database.
+ */
+async function setup() {
+  if (!usesHostedDatabase()) return reset();
+  const backend = await postgresBackend(process.env.DATABASE_URL!);
+  await setupHostedDatabase(backend, process.env.SHG_STAFF_PASSWORD ?? "", (m) => console.log(m));
+  console.log("Hosted database is ready.");
+  process.exit(0);
+}
+
 const cmd = process.argv[2];
-const run = cmd === "reset" ? reset : cmd === "summary" ? summary : cmd === "seed:supabase" ? seedSupabase : null;
+const run = cmd === "setup" ? setup : cmd === "reset" ? reset : cmd === "summary" ? summary : cmd === "seed:supabase" ? seedSupabase : null;
 if (!run) {
-  console.error("Usage: tsx scripts/db.ts <reset|summary|seed:supabase>");
+  console.error("Usage: tsx scripts/db.ts <setup|reset|summary|seed:supabase>");
   process.exit(1);
 }
 run().catch((e) => {

@@ -7,6 +7,7 @@ import { hashPassword } from "../auth/password";
 import type { Queryable } from "./types";
 import { claimWindow, processClaimedWindow } from "../allocation/service";
 import { tieKey } from "../allocation/engine";
+import { SLOT_PLAN } from "../booking/slots";
 
 export const DEMO_PATIENT_PIN = "246810";
 
@@ -75,15 +76,6 @@ export async function seedPatientsAndAllocation(q: Queryable, adminId: string | 
     svcId[s.code] = row.id;
   }
 
-  const SLOT_PLAN: Record<string, { times: string[]; phc: number; chc: number }> = {
-    "SVC-OPD": { times: ["09:00", "10:00", "11:00", "12:00", "14:00", "15:00"], phc: 4, chc: 8 },
-    "SVC-ANC": { times: ["10:00", "11:00"], phc: 3, chc: 6 },
-    "SVC-IMM": { times: ["09:00", "10:00"], phc: 5, chc: 8 },
-    "SVC-NCD": { times: ["11:00", "12:00"], phc: 3, chc: 5 },
-    "SVC-TB": { times: ["12:00"], phc: 2, chc: 3 },
-    "SVC-SPEC": { times: ["10:00", "11:00", "14:00"], phc: 0, chc: 4 },
-    "SVC-XRAY": { times: ["10:00", "14:00"], phc: 0, chc: 6 },
-  };
   const fsRows: unknown[][] = [];
   const slotRows: unknown[][] = [];
   for (const f of facilities) {

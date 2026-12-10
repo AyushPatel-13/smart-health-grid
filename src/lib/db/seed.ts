@@ -250,6 +250,8 @@ export interface SeedOptions {
   today?: string;
   /** Supabase mode: auth users already exist; map account key -> auth user id. */
   authUserIds?: Record<string, string>;
+  /** Password for the sample staff accounts (default: the published demo one). */
+  staffPassword?: string;
 }
 
 export async function seedDemoData(backend: DbBackend, opts: SeedOptions = {}): Promise<{ today: string }> {
@@ -302,7 +304,7 @@ export async function seedDemoData(backend: DbBackend, opts: SeedOptions = {}): 
     for (const a of DEMO_ACCOUNTS) userId[a.key] = opts.authUserIds?.[a.key] ?? g.uuid();
     if (!opts.authUserIds) {
       await insertMany(q, "auth.users", ["id", "email", "encrypted_password", "raw_user_meta_data"],
-        DEMO_ACCOUNTS.map((a) => [userId[a.key], a.email, hashPassword(DEMO_PASSWORD), JSON.stringify({ full_name: a.fullName, demo: true })]));
+        DEMO_ACCOUNTS.map((a) => [userId[a.key], a.email, hashPassword(opts.staffPassword ?? DEMO_PASSWORD), JSON.stringify({ full_name: a.fullName, demo: true })]));
     }
     await insertMany(q, "public.profiles", ["id", "email", "full_name", "role", "district_id", "facility_id"],
       DEMO_ACCOUNTS.map((a) => [userId[a.key], a.email, a.fullName, a.role,

@@ -3,7 +3,10 @@ import type { Dictionary } from "./en";
 // हिंदी शब्दकोश — every key from en.ts must exist here (type-checked).
 // Identifiers, codes and numbers are intentionally not translated.
 
+import site from "./site.hi";
+
 const hi: Dictionary = {
+  site,
   app: {
     name: "स्मार्ट हेल्थ ग्रिड",
     tagline: "पीएचसी और सीएचसी के लिए एआई-सहायित स्वास्थ्य संसाधन प्रबंधन",
@@ -822,6 +825,10 @@ const hi: Dictionary = {
     facilityRequired: "स्वास्थ्य केंद्र कर्मचारी को किसी केंद्र से जोड़ना आवश्यक है।",
   },
   errors: {
+    SLOT_UNAVAILABLE: "यह समय अब उपलब्ध नहीं है। कृपया कोई और समय चुनें।",
+    SLOT_FULL: "इस समय की आख़िरी सीट अभी-अभी बुक हो गई। कृपया कोई और समय चुनें।",
+    TIME_CLASH: "उस समय आपका एक अपॉइंटमेंट या अनुरोध पहले से है।",
+    BOOKING_LIMIT: "आप एक साथ अधिकतम 3 आगामी अपॉइंटमेंट रख सकते हैं। नया बुक करने के लिए एक रद्द करें।",
     NOT_AUTHENTICATED: "आपका सत्र समाप्त हो गया है। कृपया फिर से साइन इन करें।",
     FORBIDDEN: "आप इस केंद्र के लिए यह कार्य करने के लिए अधिकृत नहीं हैं।",
     INVALID_QUANTITY: "मात्रा अमान्य है।",

@@ -1,7 +1,10 @@
 // English dictionary — the source of truth for translation keys. The Hindi
 // dictionary must provide every key (enforced by TypeScript).
 
+import site from "./site.en";
+
 const en = {
+  site,
   app: {
     name: "Smart Health Grid",
     tagline: "AI-assisted healthcare resource management for PHCs and CHCs",
@@ -820,6 +823,10 @@ const en = {
     facilityRequired: "Health centre staff must be assigned to a centre.",
   },
   errors: {
+    SLOT_UNAVAILABLE: "That appointment time is no longer available. Please choose another.",
+    SLOT_FULL: "Someone just took the last seat at that time. Please choose another.",
+    TIME_CLASH: "You already have an appointment or request at that time.",
+    BOOKING_LIMIT: "You can hold up to 3 upcoming appointments. Cancel one to book another.",
     NOT_AUTHENTICATED: "Your session has expired. Please sign in again.",
     FORBIDDEN: "You are not authorised to perform this action for this centre.",
     INVALID_QUANTITY: "The quantity is invalid.",

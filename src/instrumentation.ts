@@ -8,8 +8,18 @@ export async function register() {
   if (process.env.SHG_SCHEDULER === "off" || process.env.VERCEL) return;
   const g = globalThis as unknown as { __shgScheduler?: NodeJS.Timeout };
   if (g.__shgScheduler) return;
+  let upkeepDay = "";
+  const upkeep = async () => {
+    const { todayIST } = await import("./lib/dates");
+    const today = todayIST();
+    if (upkeepDay === today) return;
+    const [{ withSystem }, { dailyUpkeep }] = await Promise.all([import("./lib/db"), import("./lib/db/upkeep")]);
+    await withSystem((q) => dailyUpkeep(q, today));
+    upkeepDay = today;
+  };
   const tick = async () => {
     try {
+      await upkeep();
       const { runDueAllocations } = await import("./lib/allocation/runner");
       const r = await runDueAllocations("scheduler");
       if (r.some((x) => x.status !== "skipped")) console.log("[shg] scheduler processed windows:", JSON.stringify(r));
