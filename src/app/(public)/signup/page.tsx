@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SignUpForm } from "@/components/public/account-forms";
 import { Card, CardBody, Notice, PageHeader } from "@/components/ui/primitives";
 import { safeNext } from "@/lib/booking/next";
-import { LOCALITIES } from "@/lib/db/seed-patients";
+import { PLACES } from "@/lib/booking/places";
 import { isDemoMode } from "@/lib/env";
 import { localName } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
@@ -21,7 +21,10 @@ export default async function SignUpPage({ searchParams }: PageProps<"/signup">)
       {isDemoMode() && <Notice tone="warning" className="mb-4">{t("site.demoStorage")}</Notice>}
       <Card>
         <CardBody className="sm:py-6">
-          <SignUpForm next={next} localities={LOCALITIES.map((l) => ({ value: l.name, name: localName(l, locale) }))} />
+          <SignUpForm
+            next={next}
+            localities={PLACES.map((p) => ({ value: p.value, name: localName(p, locale), group: p.district }))}
+          />
         </CardBody>
       </Card>
       <p className="mt-4 text-center text-[14px]">

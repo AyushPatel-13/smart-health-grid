@@ -10,7 +10,7 @@ import {
   addBookedPerson, bookablePerson, bookSlot, changeableAppointment, createAccount, normalizePhone, setAccountEmail, setAccountPassword, verifyAccount,
 } from "@/lib/booking/service";
 import { invalidateSnapshots } from "@/lib/data/snapshot-cache";
-import { LOCALITIES } from "@/lib/db/seed-patients";
+import { findPlace, placeLabel } from "@/lib/booking/places";
 import { withSystem } from "@/lib/db";
 import { isDemoMode } from "@/lib/env";
 import { getI18n } from "@/lib/i18n/server";
@@ -33,7 +33,7 @@ const signUpSchema = z.object({
   fullName: z.string().trim().min(2, "validation.required").max(120, "validation.tooLong"),
   phone,
   password,
-  locality: z.string().refine((v) => LOCALITIES.some((l) => l.name === v), "validation.required"),
+  locality: z.string().refine((v) => !!findPlace(v), "validation.required"),
   consent: z.literal(true, { error: "patient.consentRequired" }),
   key: z.string().min(8).max(80),
   email: z.preprocess((v) => (typeof v === "string" ? v.trim().toLowerCase() || null : v), z.union([z.null(), z.email("site.account.badEmail").max(200)])).optional(),
@@ -45,12 +45,12 @@ export async function signUpAction(input: unknown): Promise<ActionResult<{ patie
   const d = p.data;
   // Generous: a whole classroom or clinic can share one network address.
   if (await throttle("signup", 60, 60 * 60_000)) return fail("patient.rateLimited");
-  const loc = LOCALITIES.find((l) => l.name === d.locality)!;
+  const loc = findPlace(d.locality)!;
   const { locale } = await getI18n();
   try {
     const reg = await withSystem((q) =>
       createAccount(q, {
-        fullName: d.fullName, phone: d.phone, password: d.password, email: d.email ?? null, birthYear: null, sex: "undisclosed", addressText: loc.name,
+        fullName: d.fullName, phone: d.phone, password: d.password, email: d.email ?? null, birthYear: null, sex: "undisclosed", addressText: placeLabel(loc),
         latitude: loc.lat, longitude: loc.lon, locationSource: "locality", preferredLanguage: locale,
         consentData: true, consentLocation: true, consentSms: false, registeredVia: "self", registeredBy: null,
         isDemo: isDemoMode(), registrationKey: d.key,

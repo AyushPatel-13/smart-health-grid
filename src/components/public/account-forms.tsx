@@ -33,11 +33,14 @@ function useSubmit<T>(action: (v: Record<string, unknown>) => Promise<ActionResu
   return { submit, fields, error: error && tx(error), pending };
 }
 
-export function SignUpForm({ localities, next }: { localities: { value: string; name: string }[]; next: string }) {
+export function SignUpForm({ localities, next }: { localities: { value: string; name: string; group: string }[]; next: string }) {
   const { t } = useI18n();
   const router = useRouter();
   const [key] = useState(() => crypto.randomUUID());
   const [v, setV] = useState({ fullName: "", phone: "", email: "", password: "", locality: "", consent: false });
+  const [district, setDistrict] = useState("");
+  const districts = [...new Set(localities.map((l) => l.group))];
+  const blocks = localities.filter((l) => l.group === district);
   const [done, setDone] = useState<{ patientCode: string; pin: string } | null>(null);
   const { submit, fields, error, pending } = useSubmit<{ patientCode: string; pin: string }>(signUpAction, (d) => {
     if (d) setDone(d);
@@ -93,10 +96,29 @@ export function SignUpForm({ localities, next }: { localities: { value: string; 
       <Field label={t("site.account.password")} htmlFor="a-pass" hint={t("site.account.passwordHint")} error={fields.password}>
         <input id="a-pass" className={bigInput} type="password" autoComplete="new-password" value={v.password} aria-invalid={!!fields.password} onChange={(e) => setV({ ...v, password: e.target.value })} />
       </Field>
-      <Field label={t("site.account.locality")} htmlFor="a-loc" hint={t("site.account.localityHint")} error={fields.locality}>
-        <select id="a-loc" className={bigInput} value={v.locality} aria-invalid={!!fields.locality} onChange={(e) => setV({ ...v, locality: e.target.value })}>
+      <Field label={t("site.book.district")} htmlFor="a-district" error={!district ? fields.locality : undefined}>
+        <select
+          id="a-district"
+          className={bigInput}
+          value={district}
+          aria-invalid={!!fields.locality && !district}
+          onChange={(e) => {
+            setDistrict(e.target.value);
+            setV({ ...v, locality: "" });
+          }}
+        >
+          <option value="">{t("site.account.selectDistrict")}</option>
+          {districts.map((d) => (
+            <option key={d} value={d}>
+              {d === "demo" ? t("site.book.demoDistrict") : d}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label={t("site.account.locality")} htmlFor="a-loc" hint={t("site.account.localityHint")} error={district ? fields.locality : undefined}>
+        <select id="a-loc" className={bigInput} value={v.locality} disabled={!district} aria-invalid={!!fields.locality && !!district} onChange={(e) => setV({ ...v, locality: e.target.value })}>
           <option value="">{t("patient.selectLocality")}</option>
-          {localities.map((l) => (
+          {blocks.map((l) => (
             <option key={l.value} value={l.value}>
               {l.name}
             </option>

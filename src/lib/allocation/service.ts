@@ -310,7 +310,7 @@ export const roundCoord = (x: number) => Math.round(x * 1000) / 1000;
 
 export async function nearestDistrict(q: Queryable, lat: number, lon: number): Promise<string | null> {
   const rows = await q.query<{ district_id: string; latitude: number; longitude: number }>(
-    `select district_id, latitude, longitude from public.health_centres where latitude is not null and not is_directory`,
+    `select district_id, latitude, longitude from public.health_centres where latitude is not null`,
   );
   let best: { d: string; km: number } | null = null;
   for (const r of rows) {

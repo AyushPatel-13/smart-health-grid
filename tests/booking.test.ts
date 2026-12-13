@@ -239,6 +239,28 @@ describe("nearest available", () => {
   });
 });
 
+describe("sign-up places", () => {
+  it("covers every block of every Madhya Pradesh district, plus the demo localities", async () => {
+    const { PLACES, findPlace } = await import("@/lib/booking/places");
+    const real = PLACES.filter((p) => !p.demo);
+    expect(new Set(real.map((p) => p.district)).size).toBe(51);
+    expect(real.length).toBeGreaterThan(300);
+    const berasia = findPlace("MP|Bhopal|Berasia")!;
+    expect(berasia.lat).toBeGreaterThan(23);
+    const a = await t.sys((q) =>
+      createAccount(q, {
+        fullName: "Bhopal Person", phone: "9811100009", password: "a-good-password", birthYear: null, sex: "undisclosed",
+        addressText: "Berasia", latitude: berasia.lat, longitude: berasia.lon, locationSource: "locality", preferredLanguage: "en",
+        consentData: true, consentLocation: true, consentSms: false, registeredVia: "self", registeredBy: null, isDemo: true, registrationKey: null,
+      }),
+    );
+    const [row] = await t.sys((q) =>
+      q.query<{ name: string }>("select d.name from public.patients p join public.districts d on d.id = p.district_id where p.id = $1", [a.patientId]),
+    );
+    expect(row.name).toBe("Bhopal");
+  });
+});
+
 describe("account email", () => {
   it("is optional, can be added later and must look like an email", async () => {
     const a = await signUp();

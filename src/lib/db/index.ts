@@ -29,6 +29,9 @@ async function initBackend(): Promise<DbBackend> {
     console.log("[shg] Seeding synthetic demo dataset…");
     await seedDemoData(backend);
   }
+  // A demo database saved before the Madhya Pradesh directory existed gets it now.
+  const { loadStateDirectory } = await import("./directory");
+  await backend.transaction((q) => loadStateDirectory(q));
   return backend;
 }
 
