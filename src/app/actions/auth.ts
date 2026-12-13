@@ -2,6 +2,9 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { invalidateSnapshots } from "@/lib/data/snapshot-cache";
+import { ensureOperationsForUser, evaluateDistrict } from "@/lib/db/simulate";
 import { z } from "zod";
 import { verifyPassword } from "@/lib/auth/password";
 import { createDemoSession, destroySession } from "@/lib/auth/session";
@@ -35,11 +38,13 @@ export async function loginAction(input: unknown): Promise<ActionResult> {
   const { email, password } = parsed.data;
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
   if (throttled(`${ip}:${email.toLowerCase()}`)) return fail("login.rateLimited");
+  let userId: string;
 
   if (getDataMode() === "supabase") {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error || !data.user) return fail("login.invalid");
+    userId = data.user.id;
     const active = await withSystem((q) =>
       q.query<{ ok: boolean }>("select true as ok from public.profiles where id = $1 and is_active", [data.user.id]),
     );
@@ -61,6 +66,17 @@ export async function loginAction(input: unknown): Promise<ActionResult> {
     const valid = verifyPassword(password, user?.encrypted_password ?? "scrypt$00$00");
     if (!user || !valid) return fail("login.invalid");
     await createDemoSession(user.id);
+    userId = user.id;
+  }
+  // The first sign-in from a Madhya Pradesh district prepares its simulated
+  // records; alerts for them are worked out after the page is sent.
+  const ops = await withSystem((q) => ensureOperationsForUser(q, userId));
+  if (ops?.result === "new") {
+    invalidateSnapshots();
+    after(async () => {
+      await withSystem((q) => evaluateDistrict(q, ops.districtId));
+      invalidateSnapshots();
+    });
   }
   redirect("/dashboard");
 }

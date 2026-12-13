@@ -10,6 +10,7 @@
 
 import { addDays, istInstant, todayIST, weekday } from "../dates";
 import { loadStateDirectory } from "./directory";
+import { ensureStaffAccounts } from "./staff-accounts";
 import { hashPassword } from "../auth/password";
 import { loadSnapshots } from "../data/snapshot";
 import { evaluateAll } from "../engine/evaluate";
@@ -35,7 +36,7 @@ function mulberry32(seed: number) {
   };
 }
 
-class Gen {
+export class Gen {
   private r: () => number;
   constructor(seed: number) {
     this.r = mulberry32(seed);
@@ -132,7 +133,7 @@ interface MedicineSeed {
   chcOnly?: boolean;
 }
 
-const MEDICINES: MedicineSeed[] = [
+export const MEDICINES: MedicineSeed[] = [
   { code: "MED-PCM500", name: "Paracetamol 500 mg tablet", name_hi: "पैरासिटामोल 500 मि.ग्रा. टैबलेट", unit: "tablet", category: "Analgesic", essential: true, rate: 1.1 },
   { code: "MED-AMX500", name: "Amoxicillin 500 mg capsule", name_hi: "एमोक्सिसिलिन 500 मि.ग्रा. कैप्सूल", unit: "capsule", category: "Antibiotic", essential: true, rate: 0.55 },
   { code: "MED-ORS", name: "ORS sachet (WHO formula)", name_hi: "ओआरएस घोल पैकेट", unit: "sachet", category: "Rehydration", essential: true, rate: 0.16 },
@@ -186,7 +187,7 @@ const SCENARIOS: Record<string, StockScenario> = {
   "CHC-RMP-01:MED-PCM500": { targetDays: 120 },
 };
 
-const DIAGNOSTIC_TESTS = [
+export const DIAGNOSTIC_TESTS = [
   { code: "DX-HB", name: "Haemoglobin estimation", name_hi: "हीमोग्लोबिन जाँच", category: "Haematology", essential: true, chcOnly: false },
   { code: "DX-RBS", name: "Blood glucose (random)", name_hi: "रक्त शर्करा जाँच", category: "Biochemistry", essential: true, chcOnly: false },
   { code: "DX-MAL", name: "Malaria rapid test", name_hi: "मलेरिया रैपिड जाँच", category: "Rapid test", essential: true, chcOnly: false },
@@ -209,8 +210,8 @@ const DIAG_OVERRIDES: Record<string, Partial<{ status: "limited" | "unavailable"
   "PHC-SDP-05:DX-HIV": { status: "unavailable", reason: "Test kits out of stock", supplies: "HIV rapid test kits (50)", restoreInDays: 7 },
 };
 
-const FIRST = ["Asha", "Rahul", "Pooja", "Vikas", "Neha", "Suresh", "Anita", "Manoj", "Rekha", "Ajay", "Kiran", "Deepak", "Meena", "Arun", "Geeta", "Sanjay", "Priya", "Rakesh", "Shalini", "Naveen"];
-const LAST = ["Sharma", "Verma", "Yadav", "Gupta", "Singh", "Mishra", "Patel", "Tiwari", "Pandey", "Chauhan", "Saxena", "Joshi"];
+export const FIRST = ["Asha", "Rahul", "Pooja", "Vikas", "Neha", "Suresh", "Anita", "Manoj", "Rekha", "Ajay", "Kiran", "Deepak", "Meena", "Arun", "Geeta", "Sanjay", "Priya", "Rakesh", "Shalini", "Naveen"];
+export const LAST = ["Sharma", "Verma", "Yadav", "Gupta", "Singh", "Mishra", "Patel", "Tiwari", "Pandey", "Chauhan", "Saxena", "Joshi"];
 
 // ---------------------------------------------------------------------------
 // Bulk insert helper
@@ -693,6 +694,7 @@ export async function seedDemoData(backend: DbBackend, opts: SeedOptions = {}): 
     await q.query(`select set_config('request.jwt.claims', '', true)`);
     await evaluateAll(q, today);
     await loadStateDirectory(q);
+    await ensureStaffAccounts(q, hashPassword(opts.staffPassword ?? DEMO_PASSWORD));
 
     // Show an in-progress intervention: assign + acknowledge one critical alert.
     const admin = await q.query<{ id: string }>(`select id from public.profiles where email = $1`, [`admin@${DEMO_EMAIL_DOMAIN}`]);

@@ -31,7 +31,13 @@ async function initBackend(): Promise<DbBackend> {
   }
   // A demo database saved before the Madhya Pradesh directory existed gets it now.
   const { loadStateDirectory } = await import("./directory");
-  await backend.transaction((q) => loadStateDirectory(q));
+  const { ensureStaffAccounts } = await import("./staff-accounts");
+  const { hashPassword } = await import("../auth/password");
+  const { DEMO_PASSWORD } = await import("./seed");
+  await backend.transaction(async (q) => {
+    await loadStateDirectory(q);
+    await ensureStaffAccounts(q, hashPassword(DEMO_PASSWORD));
+  });
   return backend;
 }
 

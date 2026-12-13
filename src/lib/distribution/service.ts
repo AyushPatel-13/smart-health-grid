@@ -19,7 +19,12 @@ export async function computeDistribution(q: Queryable, snaps: FacilitySnapshot[
     `select medicine_id, to_facility_id from public.transfer_requests where status in ('pending', 'approved', 'dispatched')`,
   );
   const busy = new Set(inflight.map((r) => `${r.medicine_id}:${r.to_facility_id}`));
-  const recs = decideDistribution(toStockPositions(snaps), await loadCommitments(q), today);
+  // Centres lend to each other within a district, where the district admin
+  // can approve it; never across districts.
+  const commitments = await loadCommitments(q);
+  const byDistrict = new Map<string, FacilitySnapshot[]>();
+  for (const s of snaps) byDistrict.set(s.facility.district_id, [...(byDistrict.get(s.facility.district_id) ?? []), s]);
+  const recs = [...byDistrict.values()].flatMap((group) => decideDistribution(toStockPositions(group), commitments, today));
   return recs.filter((r) => !busy.has(r.key));
 }
 

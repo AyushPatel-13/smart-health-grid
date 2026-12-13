@@ -407,7 +407,7 @@ export async function submitRequest(q: Queryable, input: RequestInput) {
     const centres = await q.query<{ id: string; name: string; facility_type: string; latitude: number; longitude: number }>(
       `select h.id, h.name, h.facility_type, h.latitude, h.longitude from public.health_centres h
          join public.facility_services fs on fs.facility_id = h.id and fs.service_id = $1 and fs.is_active
-        where h.operational_status <> 'non_operational' and h.latitude is not null and not h.is_directory`,
+        where h.operational_status <> 'non_operational' and h.latitude is not null and (not h.is_directory or h.simulated)`,
       [input.serviceId],
     );
     const nearest = centres

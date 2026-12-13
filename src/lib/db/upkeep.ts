@@ -26,7 +26,7 @@ export async function dailyUpkeep(q: Queryable, today = todayIST()): Promise<voi
       await q.query(
         `insert into public.patient_daily_stats (facility_id, stat_date, opd_visits, recorded_by, notes)
          select p.facility_id, $1::date, greatest(0, round(p.opd_visits * (0.92 + 0.16 * random())))::int, p.recorded_by, 'Synthetic demo figure'
-           from public.patient_daily_stats p join public.health_centres h on h.id = p.facility_id and h.is_demo
+           from public.patient_daily_stats p join public.health_centres h on h.id = p.facility_id and (h.is_demo or h.simulated)
           where p.stat_date = $1::date - 7
          on conflict (facility_id, stat_date) do nothing`,
         [day],
@@ -41,7 +41,7 @@ export async function dailyUpkeep(q: Queryable, today = todayIST()): Promise<voi
       await q.query(
         `insert into public.shifts (facility_id, staff_id, shift_date, shift_type, created_by)
          select s.facility_id, s.staff_id, $1::date, s.shift_type, s.created_by
-           from public.shifts s join public.health_centres h on h.id = s.facility_id and h.is_demo
+           from public.shifts s join public.health_centres h on h.id = s.facility_id and (h.is_demo or h.simulated)
           where s.shift_date = $1::date - 7
          on conflict (staff_id, shift_date, shift_type) do nothing`,
         [day],
@@ -53,7 +53,7 @@ export async function dailyUpkeep(q: Queryable, today = todayIST()): Promise<voi
      select s.id, s.facility_id, case when random() < 0.95 then 'present' else 'absent' end, 'verified', 'Synthetic demo record',
             s.created_by, now(), s.created_by, now()
        from public.shifts s
-       join public.health_centres h on h.id = s.facility_id and h.is_demo
+       join public.health_centres h on h.id = s.facility_id and (h.is_demo or h.simulated)
        left join public.attendance a on a.shift_id = s.id
       where a.id is null and s.created_by is not null and s.shift_date < $1::date and s.shift_date >= $1::date - 14`,
     [today],
@@ -61,14 +61,14 @@ export async function dailyUpkeep(q: Queryable, today = todayIST()): Promise<voi
   // PHC-SDP-04 is deliberately left stale: it shows the "no recent data" alert.
   await q.query(
     `update public.bed_status b set verified_at = now() from public.health_centres h
-      where h.id = b.facility_id and h.is_demo and h.code <> 'PHC-SDP-04' and b.verified_at < now() - interval '20 hours'`,
+      where h.id = b.facility_id and (h.is_demo or h.simulated) and h.code <> 'PHC-SDP-04' and b.verified_at < now() - interval '20 hours'`,
   );
   await q.query(
     `update public.diagnostic_services d set last_verified_at = now() from public.health_centres h
-      where h.id = d.facility_id and h.is_demo and h.code <> 'PHC-SDP-04' and d.last_verified_at < now() - interval '3 days'`,
+      where h.id = d.facility_id and (h.is_demo or h.simulated) and h.code <> 'PHC-SDP-04' and d.last_verified_at < now() - interval '3 days'`,
   );
   await q.query(
-    `update public.health_centres set last_data_update = now() where is_demo and code <> 'PHC-SDP-04' and last_data_update < now() - interval '12 hours'`,
+    `update public.health_centres set last_data_update = now() where (is_demo or simulated) and code <> 'PHC-SDP-04' and last_data_update < now() - interval '12 hours'`,
   );
   await q.query(
     `insert into public.audit_logs (actor_id, actor_role, action, entity_type, entity_id, details)

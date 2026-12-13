@@ -1,7 +1,8 @@
 import { hashPassword } from "../auth/password";
 import { todayIST } from "../dates";
 import { listMigrationFiles, readMigration } from "./backends";
-import { DEMO_ACCOUNTS, isSeeded, seedDemoData } from "./seed";
+import { isSeeded, seedDemoData } from "./seed";
+import { ensureStaffAccounts, STAFF_EMAIL_DOMAIN } from "./staff-accounts";
 import type { DbBackend } from "./types";
 import { loadStateDirectory } from "./directory";
 import { dailyUpkeep } from "./upkeep";
@@ -38,13 +39,16 @@ export async function setupHostedDatabase(backend: DbBackend, staffPassword: str
   }
   const added = await backend.transaction((q) => loadStateDirectory(q));
   if (added) log(`Added ${added} health centres from the Madhya Pradesh directory.`);
+  const passwordHash = hashPassword(staffPassword);
+  const logins = await backend.transaction((q) => ensureStaffAccounts(q, passwordHash));
+  if (logins) log(`Added ${logins} district and centre staff logins.`);
   await backend.transaction(async (q) => {
     await q.query(`select set_config('timezone', 'Asia/Kolkata', true)`);
     // The sample accounts' published password must never work on a site that
     // holds real sign-ups, so the private one is applied on every run.
-    await q.query(`update auth.users set encrypted_password = $1 where email = any($2::text[])`, [
-      hashPassword(staffPassword),
-      DEMO_ACCOUNTS.map((a) => a.email),
+    await q.query(`update auth.users set encrypted_password = $1 where email like $2`, [
+      passwordHash,
+      `%@${STAFF_EMAIL_DOMAIN}`,
     ]);
     await dailyUpkeep(q, todayIST());
   });

@@ -46,5 +46,6 @@ export async function runAction<S extends z.ZodType>(
 export async function refreshAlerts(facilityIds: string[]) {
   if (!facilityIds.length) return { created: 0, updated: 0, resolved: 0 };
   const today = todayIST();
-  return withSystem((q) => evaluateAll(q, today));
+  const ids = facilityIds.filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  return withSystem((q) => evaluateAll(q, today, ids.length === facilityIds.length ? ids : null));
 }
