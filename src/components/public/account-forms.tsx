@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { CheckCircle2 } from "lucide-react";
-import { resetPasswordAction, signInAction, signUpAction } from "@/app/actions/booking";
+import { addPersonAction, resetPasswordAction, setEmailAction, signInAction, signUpAction, saveLocationAction } from "@/app/actions/booking";
 import { bigInput, primaryCta } from "@/components/public/ui";
 import { Field } from "@/components/ui/form";
 import { Notice } from "@/components/ui/primitives";
@@ -37,7 +37,7 @@ export function SignUpForm({ localities, next }: { localities: { value: string; 
   const { t } = useI18n();
   const router = useRouter();
   const [key] = useState(() => crypto.randomUUID());
-  const [v, setV] = useState({ fullName: "", phone: "", password: "", locality: "", consent: false });
+  const [v, setV] = useState({ fullName: "", phone: "", email: "", password: "", locality: "", consent: false });
   const [done, setDone] = useState<{ patientCode: string; pin: string } | null>(null);
   const { submit, fields, error, pending } = useSubmit<{ patientCode: string; pin: string }>(signUpAction, (d) => {
     if (d) setDone(d);
@@ -86,6 +86,9 @@ export function SignUpForm({ localities, next }: { localities: { value: string; 
       </Field>
       <Field label={t("site.account.phone")} htmlFor="a-phone" hint={t("site.account.phoneHint")} error={fields.phone}>
         <input id="a-phone" className={bigInput} type="tel" inputMode="tel" autoComplete="tel" value={v.phone} aria-invalid={!!fields.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} />
+      </Field>
+      <Field label={t("site.account.email")} htmlFor="a-email" hint={t("site.account.emailHint")} error={fields.email}>
+        <input id="a-email" className={bigInput} type="email" inputMode="email" autoComplete="email" value={v.email} aria-invalid={!!fields.email} onChange={(e) => setV({ ...v, email: e.target.value })} />
       </Field>
       <Field label={t("site.account.password")} htmlFor="a-pass" hint={t("site.account.passwordHint")} error={fields.password}>
         <input id="a-pass" className={bigInput} type="password" autoComplete="new-password" value={v.password} aria-invalid={!!fields.password} onChange={(e) => setV({ ...v, password: e.target.value })} />
@@ -187,5 +190,107 @@ export function ForgotForm() {
         {pending ? t("common.submitting") : t("site.account.reset")}
       </button>
     </form>
+  );
+}
+
+/** Add someone else to book for: their name and their own mobile number. */
+export function AddPersonForm({ base }: { base: string }) {
+  const { t } = useI18n();
+  const router = useRouter();
+  const [v, setV] = useState({ fullName: "", phone: "", consent: false });
+  const { submit, fields, error, pending } = useSubmit<{ personId: string }>(addPersonAction, (d) => {
+    if (d) router.push(`${base}${base.includes("?") ? "&" : "?"}for=${d.personId}`);
+  });
+  return (
+    <form
+      className="space-y-3"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit(v);
+      }}
+    >
+      <Field label={t("site.book.otherName")} htmlFor="o-name" error={fields.fullName}>
+        <input id="o-name" className={bigInput} autoComplete="off" value={v.fullName} aria-invalid={!!fields.fullName} onChange={(e) => setV({ ...v, fullName: e.target.value })} />
+      </Field>
+      <Field label={t("site.book.otherPhone")} htmlFor="o-phone" hint={t("site.book.otherPhoneHint")} error={fields.phone}>
+        <input id="o-phone" className={bigInput} type="tel" inputMode="tel" autoComplete="off" value={v.phone} aria-invalid={!!fields.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} />
+      </Field>
+      <label className="flex items-start gap-2.5 text-[14px]">
+        <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-brand-600" checked={v.consent} onChange={(e) => setV({ ...v, consent: e.target.checked })} />
+        {t("site.book.otherConsent")}
+      </label>
+      {fields.consent && (
+        <p role="alert" className="ml-7 text-xs font-medium text-red-700">
+          {t("site.account.consentNeeded")}
+        </p>
+      )}
+      {error && <Notice tone="critical">{error}</Notice>}
+      <button type="submit" disabled={pending} className={primaryCta}>
+        {pending ? t("common.submitting") : t("site.book.otherContinue")}
+      </button>
+    </form>
+  );
+}
+
+/** Optional email on the account. Empty removes it. */
+export function EmailForm({ current }: { current: string | null }) {
+  const { t, tx } = useI18n();
+  const router = useRouter();
+  const [email, setEmail] = useState(current ?? "");
+  const [saved, setSaved] = useState<string | null>(null);
+  const { submit, fields, error, pending } = useSubmit(setEmailAction, () => {
+    setSaved(email.trim() ? "site.account.emailSaved" : "site.account.emailRemoved");
+    router.refresh();
+  });
+  return (
+    <form
+      className="flex flex-wrap items-end gap-2"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        setSaved(null);
+        submit({ email });
+      }}
+    >
+      <Field className="min-w-0 flex-1" label={t("site.account.email")} htmlFor="p-email" hint={t("site.account.emailHint")} error={fields.email}>
+        <input id="p-email" className={bigInput} type="email" inputMode="email" autoComplete="email" value={email} aria-invalid={!!fields.email} onChange={(e) => setEmail(e.target.value)} />
+      </Field>
+      <button type="submit" disabled={pending} className={primaryCta}>
+        {pending ? t("common.submitting") : t("common.save")}
+      </button>
+      {error && <Notice tone="critical" className="w-full">{error}</Notice>}
+      {saved && <p role="status" className="w-full text-[13px] text-emerald-800">{tx(saved)}</p>}
+    </form>
+  );
+}
+
+/** Use the phone's GPS for "nearest" (rounded to about 100 m on the server). */
+export function UseLocationButton() {
+  const { t, tx } = useI18n();
+  const router = useRouter();
+  const [msg, setMsg] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const locate = () => {
+    setMsg(null);
+    if (!navigator.geolocation) return setMsg("site.book.noGps");
+    navigator.geolocation.getCurrentPosition(
+      (p) =>
+        start(async () => {
+          const r = await saveLocationAction({ lat: p.coords.latitude, lon: p.coords.longitude });
+          if (r.ok) router.refresh();
+          else setMsg(r.error.includes(".") ? r.error : `errors.${r.error}`);
+        }),
+      () => setMsg("site.book.noGps"),
+      { enableHighAccuracy: false, timeout: 15_000, maximumAge: 300_000 },
+    );
+  };
+  return (
+    <div>
+      <button type="button" onClick={locate} disabled={pending} className="font-medium text-brand-700 underline">
+        {pending ? t("common.submitting") : t("site.book.useGps")}
+      </button>
+      {msg && <p role="alert" className="text-[13px] text-red-700">{tx(msg)}</p>}
+    </div>
   );
 }

@@ -3,6 +3,7 @@ import { todayIST } from "../dates";
 import { listMigrationFiles, readMigration } from "./backends";
 import { DEMO_ACCOUNTS, isSeeded, seedDemoData } from "./seed";
 import type { DbBackend } from "./types";
+import { loadStateDirectory } from "./directory";
 import { dailyUpkeep } from "./upkeep";
 
 export const MIN_STAFF_PASSWORD = 10;
@@ -35,6 +36,8 @@ export async function setupHostedDatabase(backend: DbBackend, staffPassword: str
     await seedDemoData(backend, { staffPassword });
     log("Added the fictional centres and sample records.");
   }
+  const added = await backend.transaction((q) => loadStateDirectory(q));
+  if (added) log(`Added ${added} health centres from the Madhya Pradesh directory.`);
   await backend.transaction(async (q) => {
     await q.query(`select set_config('timezone', 'Asia/Kolkata', true)`);
     // The sample accounts' published password must never work on a site that

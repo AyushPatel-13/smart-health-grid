@@ -5,7 +5,7 @@ import { createServerClient } from "@supabase/ssr";
 // the Supabase session cookie. Real authorisation happens on the server
 // (getCurrentUser + role checks) and in Postgres RLS.
 
-const PUBLIC = ["/login", "/register", "/patient", "/book", "/centres", "/help", "/privacy", "/signin", "/signup", "/forgot"];
+const PUBLIC = ["/login", "/register", "/patient", "/book", "/centres", "/help", "/privacy", "/signin", "/signup", "/forgot", "/care", "/about"];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

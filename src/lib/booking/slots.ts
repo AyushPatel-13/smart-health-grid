@@ -19,9 +19,13 @@ export function bookingDates(today = todayIST()): string[] {
   return Array.from({ length: BOOKING_DAYS }, (_, i) => addDays(today, i));
 }
 
-/** Create any missing slots for the booking period. Never alters existing slots. */
-export async function ensureSlots(q: Queryable, today = todayIST()): Promise<void> {
-  const params: unknown[] = [today, addDays(today, BOOKING_DAYS - 1)];
+/**
+ * Create any missing slots for the booking period. Never alters existing slots.
+ * Directory centres (the real Madhya Pradesh list, over 1,600 of them) get
+ * slots only when someone opens one, so the table stays small.
+ */
+export async function ensureSlots(q: Queryable, today = todayIST(), facilityId: string | null = null): Promise<void> {
+  const params: unknown[] = [today, addDays(today, BOOKING_DAYS - 1), facilityId];
   const tuples = Object.entries(SLOT_PLAN).flatMap(([code, p]) =>
     p.times.map((t) => {
       const i = params.push(code, t, p.phc, p.chc);
@@ -38,6 +42,7 @@ export async function ensureSlots(q: Queryable, today = todayIST()): Promise<voi
        join public.health_centres h on h.id = fs.facility_id
       cross join generate_series(0, $2::date - $1::date) as d(n)
       where case when h.facility_type = 'CHC' then p.chc else p.phc end > 0
+        and (case when $3::uuid is null then not h.is_directory else h.id = $3::uuid end)
      on conflict (facility_id, service_id, slot_date, start_time) do nothing`,
     params,
   );
@@ -50,4 +55,9 @@ export async function ensureSlotsDaily(q: Queryable): Promise<void> {
   if (ensuredFor === today) return;
   await ensureSlots(q, today);
   ensuredFor = today;
+}
+
+/** Open the booking period's slots for one centre (used for directory centres). */
+export async function ensureCentreSlots(q: Queryable, facilityId: string, today = todayIST()): Promise<void> {
+  await ensureSlots(q, today, facilityId);
 }

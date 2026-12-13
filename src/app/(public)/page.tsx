@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Activity, Baby, HeartPulse, Scan, ShieldPlus, Siren, Stethoscope, Syringe, TestTube, type LucideIcon } from "lucide-react";
+import { CentresMap } from "@/components/public/centres-map";
 import { rowCard, secondaryCta, tealCta } from "@/components/public/ui";
 import { getCurrentUser } from "@/lib/auth/user";
 import { getCurrentPatient } from "@/lib/booking/current";
@@ -34,7 +35,8 @@ export default async function Home() {
 
   return (
     <div className="space-y-10">
-      <section className="rounded-2xl bg-navy-900 px-6 py-10 text-white sm:px-10 sm:py-14">
+      <section className="grid gap-8 rounded-2xl bg-navy-900 px-6 py-10 text-white sm:px-10 sm:py-14 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-center">
+        <div>
         <h1 className="max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{t("site.home.title")}</h1>
         <p className="mt-3 max-w-xl text-[16px] text-slate-200">{t("site.home.body")}</p>
         <div className="mt-6 flex flex-wrap gap-3">
@@ -55,6 +57,11 @@ export default async function Home() {
             </div>
           ))}
         </dl>
+        </div>
+        <div className="text-ink">
+          <h2 className="mb-2 text-[14px] font-medium text-slate-200">{t("site.map.title")}</h2>
+          <CentresMap compact />
+        </div>
       </section>
 
       <section aria-labelledby="services">

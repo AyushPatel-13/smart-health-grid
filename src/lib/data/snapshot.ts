@@ -154,7 +154,7 @@ export async function loadFacilities(q: Queryable, facilityIds?: string[] | null
             h.opd_capacity_per_day, h.operational_status, h.last_data_update, h.is_demo
        from public.health_centres h
        join public.districts d on d.id = h.district_id
-      where ($1::uuid[] is null or h.id = any($1::uuid[]))
+      where not h.is_directory and ($1::uuid[] is null or h.id = any($1::uuid[]))
       order by h.facility_type desc, h.code`,
     [facilityIds && facilityIds.length ? facilityIds : null],
   );

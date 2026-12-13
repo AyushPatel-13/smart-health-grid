@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Phone } from "lucide-react";
+import { LocateFixed, MapPin, Phone, Users } from "lucide-react";
+import { AddPersonForm, UseLocationButton } from "@/components/public/account-forms";
 import { dangerCta, primaryCta, rowCard, secondaryCta } from "@/components/public/ui";
 import { Card, CardBody, EmptyState, Notice, PageHeader, cn } from "@/components/ui/primitives";
 import { getCurrentPatient } from "@/lib/booking/current";
-import { listCentres, listServices, listSlots } from "@/lib/booking/service";
-import { bookingDates, ensureSlotsDaily } from "@/lib/booking/slots";
+import {
+  bookablePerson, changeableAppointment, listBookedPeople, listCentres, listDistricts, listServices, listSlots, nearestAvailable,
+} from "@/lib/booking/service";
+import { bookingDates, ensureCentreSlots, ensureSlotsDaily } from "@/lib/booking/slots";
 import { withSystem } from "@/lib/db";
 import { formatDay, formatShortDay, localName } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
@@ -21,21 +24,191 @@ export default async function BookPage({ searchParams }: PageProps<"/book">) {
   const patient = await getCurrentPatient();
   const from = patient?.latitude != null && patient.longitude != null ? { lat: patient.latitude, lon: patient.longitude } : null;
 
-  const { services, service, centres, centre, slots } = await withSystem(async (q) => {
+  const isId = (v?: string) => !!v && /^[0-9a-f-]{36}$/i.test(v);
+  const mode = sp.mode === "nearest" || sp.mode === "choose" ? sp.mode : null;
+  const { services, service, centres, centre, slots, changing, districts, person, people, suggestion } = await withSystem(async (q) => {
     await ensureSlotsDaily(q);
+    const changing = patient && isId(sp.change) ? await changeableAppointment(q, patient.id, sp.change!) : null;
+    // Who the appointment is for: the account holder, or someone they book for.
+    const person = !patient ? null : changing ? await bookablePerson(q, patient.id, changing.patient_id) : isId(sp.for) ? await bookablePerson(q, patient.id, sp.for!) : null;
+    const people = patient && mode === "choose" && !person && !changing ? await listBookedPeople(q, patient.id) : [];
     const services = await listServices(q);
-    const service = services.find((s) => s.id === sp.service) ?? null;
+    const service = services.find((s) => s.id === (sp.service ?? changing?.service_id)) ?? null;
     const centres = service ? await listCentres(q, service.id, from) : [];
     const centre = centres.find((c) => c.id === sp.centre) ?? null;
+    if (centre?.is_directory && !service?.is_emergency) await ensureCentreSlots(q, centre.id);
     const slots = service && centre && !service.is_emergency ? await listSlots(q, service.id, centre.id) : [];
-    return { services, service, centres, centre, slots };
+    const districts = service && !centre ? await listDistricts(q) : [];
+    const suggestion = mode === "nearest" && from && service && !service.is_emergency && !centre ? await nearestAvailable(q, service.id, from) : null;
+    return { services, service, centres, centre, slots, changing, districts, person, people, suggestion };
   });
-  const slot = slots.find((s) => s.id === sp.slot && s.left > 0) ?? null;
+  // Over 1,600 centres: show one district, or the nearest ones, never all.
+  const district = districts.find((d) => d.id === sp.district) ?? null;
+  const shown = district
+    ? centres.filter((c) => c.district_id === district.id)
+    : from
+      ? centres.slice(0, 15)
+      : centres.filter((c) => !c.is_directory);
+  const slot = slots.find((s) => s.id === sp.slot && s.left > 0 && s.id !== changing?.slot_id) ?? null;
 
-  const url = (p: { service?: string; centre?: string; date?: string; slot?: string }) => {
-    const u = new URLSearchParams(Object.entries(p).filter(([, v]) => v) as [string, string][]);
+  const forId = person && person.id !== patient?.id ? person.id : undefined;
+  const url = (p: { service?: string; centre?: string; date?: string; slot?: string; mode?: string; for?: string }) => {
+    const all = { mode: mode ?? undefined, for: forId, ...p, change: changing?.id };
+    const u = new URLSearchParams(Object.entries(all).filter(([, v]) => v) as [string, string][]);
     return u.size ? `/book?${u}` : "/book";
   };
+  const signInFirst = (next: string) => (
+    <Card>
+      <CardBody className="space-y-3">
+        <p className="text-[14px]">{t("site.book.needAccount")}</p>
+        <div className="flex flex-wrap gap-3">
+          {(["signup", "signin"] as const).map((k) => (
+            <Link key={k} className={k === "signup" ? primaryCta : secondaryCta} href={`/${k}?next=${encodeURIComponent(next)}`}>
+              {t(k === "signup" ? "site.nav.signUp" : "site.nav.signIn")}
+            </Link>
+          ))}
+        </div>
+      </CardBody>
+    </Card>
+  );
+  const masked = (phone: string) => `••••••${phone.slice(-4)}`;
+  const forBanner = forId && person && (
+    <Notice tone="info" className="mb-4">
+      <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span>{t("site.book.bookingFor", { name: person.full_name, phone: masked(person.phone) })}</span>
+        {!changing && (
+          <Link href={url({ mode: "choose", for: "", service: service?.id })} className="font-medium underline">
+            {t("site.book.changePerson")}
+          </Link>
+        )}
+      </span>
+    </Notice>
+  );
+
+  // Start: two ways to book.
+  if (!mode && !service && !sp.centre && !changing) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <PageHeader title={t("site.book.title")} subtitle={t("site.book.startBody")} />
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {([
+            ["nearest", LocateFixed, "site.book.modeNearest", "site.book.modeNearestBody"],
+            ["choose", Users, "site.book.modeChoose", "site.book.modeChooseBody"],
+          ] as const).map(([m, Icon, title, body]) => (
+            <li key={m}>
+              <Link href={`/book?mode=${m}`} className={cn(rowCard, "flex h-full flex-col gap-2 p-5")}>
+                <Icon className="size-7 text-teal-700" aria-hidden />
+                <span className="text-[17px] font-semibold">{t(title)}</span>
+                <span className="text-[14px] text-ink-muted">{t(body)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 text-[13px] text-ink-muted">{t("site.book.oneRule")}</p>
+      </div>
+    );
+  }
+
+  // "Choose the place": first, who is it for?
+  if (mode === "choose" && !person && !changing) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-4">
+        <PageHeader title={t("site.book.whoTitle")} />
+        {!patient ? (
+          signInFirst("/book?mode=choose")
+        ) : (
+          <>
+            <ul className="space-y-3">
+              <li>
+                <Link href={url({ for: patient.id, service: sp.service, centre: sp.centre })} className={cn(rowCard, "block")}>
+                  <span className="block font-medium">{t("site.book.myself")}</span>
+                  <span className="text-[13px] text-ink-muted">{patient.full_name}</span>
+                </Link>
+              </li>
+              {people.map((p) => (
+                <li key={p.id}>
+                  <Link href={url({ for: p.id, service: sp.service, centre: sp.centre })} className={cn(rowCard, "block")}>
+                    <span className="block font-medium">{p.full_name}</span>
+                    <span className="text-[13px] text-ink-muted">{masked(p.phone)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Card>
+              <CardBody>
+                <h2 className="mb-3 text-[16px] font-semibold">{t("site.book.someoneElse")}</h2>
+                <AddPersonForm base={url({ service: sp.service, centre: sp.centre })} />
+              </CardBody>
+            </Card>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  // "Nearest available": after the service, suggest the closest open seat.
+  if (mode === "nearest" && service && !service.is_emergency && !centre) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-4">
+        <PageHeader title={t("site.book.modeNearest")} />
+        {forBanner}
+        {!patient ? (
+          signInFirst(url({ service: service.id }))
+        ) : (
+          <>
+            <dl className="divide-y divide-line rounded-xl border border-line bg-white px-4">
+              <div className="flex items-center gap-3 py-2.5 text-[14px]">
+                <dt className="w-28 shrink-0 text-ink-muted">{t("site.book.service")}</dt>
+                <dd className="flex flex-1 items-center justify-between gap-3 font-medium">
+                  {localName(service, locale)}
+                  <Link href={url({})} className="font-normal text-brand-700 underline">{t("site.book.change")}</Link>
+                </dd>
+              </div>
+              <div className="flex items-center gap-3 py-2.5 text-[14px]">
+                <dt className="w-28 shrink-0 text-ink-muted">{t("site.book.from")}</dt>
+                <dd className="flex flex-1 flex-wrap items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    <MapPin className="size-4 text-ink-muted" aria-hidden />
+                    {patient.location_source === "device" ? t("site.book.fromGps") : (patient.address_text ?? t("site.book.fromAccount"))}
+                  </span>
+                  <UseLocationButton />
+                </dd>
+              </div>
+            </dl>
+            {suggestion ? (
+              <Card>
+                <CardBody className="space-y-4">
+                  <div>
+                    <p className="text-[13px] font-medium uppercase tracking-wide text-teal-700">{t("site.book.nearestFound")}</p>
+                    <p className="mt-1 text-xl font-semibold">{localName(suggestion.centre, locale)}</p>
+                    <p className="text-[14px] text-ink-muted">
+                      {t(suggestion.centre.facility_type === "CHC" ? "site.centres.chc" : "site.centres.phc")}
+                      {suggestion.centre.block && `, ${suggestion.centre.block}`}, {suggestion.centre.district}
+                      {suggestion.centre.km !== null && ` · ${t("site.book.km", { n: suggestion.centre.km })}`}
+                    </p>
+                    <p className="mt-2 text-[16px] font-medium">
+                      {formatDay(suggestion.slot.slot_date, locale)}, {suggestion.slot.start_time.slice(0, 5)}
+                      <span className="ml-2 text-[13px] font-normal text-emerald-800">{t("site.book.left", { n: suggestion.slot.left })}</span>
+                    </p>
+                  </div>
+                  <ConfirmBooking
+                    slotId={suggestion.slot.id}
+                    backHref={url({ mode: "choose", for: forId ?? patient.id, service: service.id, centre: suggestion.centre.id })}
+                    forId={forId}
+                  />
+                  <Link href={url({ mode: "choose", for: forId ?? patient.id, service: service.id })} className="block text-[14px] font-medium text-brand-700 underline">
+                    {t("site.book.pickAnother")}
+                  </Link>
+                </CardBody>
+              </Card>
+            ) : (
+              <EmptyState title={t("site.book.nearestNone")} />
+            )}
+          </>
+        )}
+      </div>
+    );
+  }
 
   if (service?.is_emergency) {
     return (
@@ -48,7 +221,7 @@ export default async function BookPage({ searchParams }: PageProps<"/book">) {
           <Phone className="size-5" aria-hidden /> 108
         </a>
         <ul className="divide-y divide-line rounded-xl border border-line bg-white">
-          {centres.map((c) => (
+          {centres.slice(0, 10).map((c) => (
             <li key={c.id} className="flex justify-between gap-3 px-4 py-3 text-[14px]">
               <span className="font-medium">{localName(c, locale)}</span>
               {c.km !== null && <span className="text-ink-muted">{t("site.book.km", { n: c.km })}</span>}
@@ -82,7 +255,16 @@ export default async function BookPage({ searchParams }: PageProps<"/book">) {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title={t("site.book.title")} />
+      <PageHeader title={t(changing ? "site.book.changeTitle" : "site.book.title")} />
+      {forBanner}
+      {changing && (
+        <Notice tone="info" className="mb-4">
+          {t("site.book.changing", {
+            code: changing.appointment_code,
+            when: `${formatDay(changing.slot_date, locale)}, ${changing.start_time.slice(0, 5)}`,
+          })}
+        </Notice>
+      )}
       <ol aria-label={t("site.book.progress")} className="mb-6 grid grid-cols-4 gap-2 text-[12px] sm:text-[13px]">
         {steps.map((label, i) => (
           <li
@@ -111,7 +293,7 @@ export default async function BookPage({ searchParams }: PageProps<"/book">) {
           {slot && patient && (
             <div className="flex items-center gap-3 py-2.5 text-[14px]">
               <dt className="w-28 shrink-0 text-ink-muted">{t("site.book.patient")}</dt>
-              <dd className="font-medium">{patient.full_name}</dd>
+              <dd className="font-medium">{person?.full_name ?? patient.full_name}</dd>
             </div>
           )}
         </dl>
@@ -135,23 +317,44 @@ export default async function BookPage({ searchParams }: PageProps<"/book">) {
       {step === 2 && (
         <section>
           <h2 className="text-lg font-semibold">{t("site.book.chooseCentre")}</h2>
-          {from && <p className="mt-1 text-[13px] text-ink-muted">{t("site.book.nearNote")}</p>}
-          {centres.length === 0 ? (
+          {from && !district && <p className="mt-1 text-[13px] text-ink-muted">{t("site.book.nearNote")}</p>}
+          <form action="/book" className="mt-3 flex flex-wrap items-end gap-2">
+            <input type="hidden" name="service" value={service?.id} />
+            {changing && <input type="hidden" name="change" value={changing.id} />}
+            {mode && <input type="hidden" name="mode" value={mode} />}
+            {forId && <input type="hidden" name="for" value={forId} />}
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-[13px] font-medium">
+              {t("site.book.district")}
+              <select name="district" defaultValue={district?.id ?? ""} className="h-11 rounded-lg border border-line bg-white px-3 text-[15px] font-normal">
+                <option value="">{from ? t("site.book.nearest") : t("site.book.demoDistrict")}</option>
+                {districts.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {localName(d, locale)} ({d.centres})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" className={secondaryCta}>
+              {t("site.book.show")}
+            </button>
+          </form>
+          {shown.length === 0 ? (
             <EmptyState title={t("site.book.noCentres")} />
           ) : (
             <ul className="mt-3 space-y-3">
-              {centres.map((c) => (
+              {shown.map((c) => (
                 <li key={c.id}>
                   <Link href={url({ service: service?.id, centre: c.id })} className={cn(rowCard, "flex flex-wrap items-baseline justify-between gap-x-4")}>
                     <span>
                       <span className="block font-medium">{localName(c, locale)}</span>
                       <span className="text-[13px] text-ink-muted">
                         {t(c.facility_type === "CHC" ? "site.centres.chc" : "site.centres.phc")}
+                        {c.block && `, ${c.block}`}
                         {c.km !== null && `, ${t("site.book.km", { n: c.km })}`}
                       </span>
                     </span>
-                    <span className={cn("text-[13px] font-medium", c.seats > 0 ? "text-emerald-800" : "text-ink-muted")}>
-                      {c.seats > 0 ? t("site.book.seats", { n: c.seats }) : t("site.book.noSeats")}
+                    <span className={cn("text-[13px] font-medium", c.seats !== 0 ? "text-emerald-800" : "text-ink-muted")}>
+                      {c.seats === null ? t("site.book.seeTimes") : c.seats > 0 ? t("site.book.seats", { n: c.seats }) : t("site.book.noSeats")}
                     </span>
                   </Link>
                 </li>
@@ -196,7 +399,12 @@ export default async function BookPage({ searchParams }: PageProps<"/book">) {
             <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {daySlots.map((s) => (
                 <li key={s.id}>
-                  {s.left > 0 ? (
+                  {s.id === changing?.slot_id ? (
+                    <div className="rounded-xl border-2 border-brand-500 bg-brand-50 p-4 text-center">
+                      <span className="tabular block text-lg font-semibold">{s.start_time.slice(0, 5)}</span>
+                      <span className="text-[13px] text-brand-700">{t("site.book.currentTime")}</span>
+                    </div>
+                  ) : s.left > 0 ? (
                     <Link href={timeUrl({ date: s.slot_date, slot: s.id })} className={cn(rowCard, "block text-center")}>
                       <span className="tabular block text-lg font-semibold">{s.start_time.slice(0, 5)}</span>
                       <span className="text-[13px] text-emerald-800">{t("site.book.left", { n: s.left })}</span>
@@ -218,7 +426,7 @@ export default async function BookPage({ searchParams }: PageProps<"/book">) {
         <Card>
           <CardBody className="space-y-4">
             {patient ? (
-              <ConfirmBooking slotId={slot.id} backHref={timeUrl({ date: slot.slot_date })} />
+              <ConfirmBooking slotId={slot.id} backHref={timeUrl({ date: slot.slot_date })} replaceId={changing?.id} forId={forId} />
             ) : (
               <>
                 <p className="text-[14px]">{t("site.book.needAccount")}</p>

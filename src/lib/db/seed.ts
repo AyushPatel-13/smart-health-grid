@@ -9,6 +9,7 @@
 // balances, the transaction ledger and every derived dashboard metric agree.
 
 import { addDays, istInstant, todayIST, weekday } from "../dates";
+import { loadStateDirectory } from "./directory";
 import { hashPassword } from "../auth/password";
 import { loadSnapshots } from "../data/snapshot";
 import { evaluateAll } from "../engine/evaluate";
@@ -691,6 +692,7 @@ export async function seedDemoData(backend: DbBackend, opts: SeedOptions = {}): 
     await q.query(`update public.replenishment_requests set due_date = $2::date where id = $1`, [rst.id, addDays(today, -2)]);
     await q.query(`select set_config('request.jwt.claims', '', true)`);
     await evaluateAll(q, today);
+    await loadStateDirectory(q);
 
     // Show an in-progress intervention: assign + acknowledge one critical alert.
     const admin = await q.query<{ id: string }>(`select id from public.profiles where email = $1`, [`admin@${DEMO_EMAIL_DOMAIN}`]);

@@ -6,6 +6,7 @@ import { PrintButton } from "@/components/public/print-button";
 import { secondaryCta } from "@/components/public/ui";
 import { Notice } from "@/components/ui/primitives";
 import { getCurrentPatient } from "@/lib/booking/current";
+import { OWNS } from "@/lib/booking/service";
 import { withSystem } from "@/lib/db";
 import { formatDay, localName } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
@@ -21,13 +22,15 @@ export default async function SlipPage({ params, searchParams }: PageProps<"/pat
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const [a] = await withSystem((q) =>
     q.query<{
-      appointment_code: string; status: string; slot_date: string; start_time: string; name: string; name_hi: string | null;
-      address: string | null; service: string; service_hi: string | null;
+      appointment_code: string; status: string; slot_date: string; start_time: string; name: string; name_hi: string | null; service_id: string; facility_id: string; changeable: boolean;
+      address: string | null; service: string; service_hi: string | null; person: string; person_code: string; person_phone: string | null; mine: boolean;
     }>(
-      `select a.appointment_code, a.status, a.slot_date, a.start_time::text as start_time, h.name, h.name_hi, h.address,
-              s.name as service, s.name_hi as service_hi
+      `select a.appointment_code, a.status, a.service_id, a.facility_id, ((a.slot_date + a.start_time) > (now() at time zone 'Asia/Kolkata')) as changeable, a.slot_date, a.start_time::text as start_time, h.name, h.name_hi, h.address,
+              s.name as service, s.name_hi as service_hi, p.full_name as person, p.patient_code as person_code, p.phone as person_phone,
+              a.patient_id = $2 as mine
          from public.appointments a join public.health_centres h on h.id = a.facility_id join public.services s on s.id = a.service_id
-        where a.id = $1 and a.patient_id = $2`,
+         join public.patients p on p.id = a.patient_id
+        where a.id = $1 and ${OWNS("a", 2)}`,
       [id, patient.id],
     ),
   );
@@ -35,8 +38,10 @@ export default async function SlipPage({ params, searchParams }: PageProps<"/pat
   const mono = (v: string) => <span className="font-mono tracking-wide">{v}</span>;
   const rows = [
     { label: t("site.slip.number"), value: mono(a.appointment_code) },
-    { label: t("site.book.patient"), value: patient.full_name },
-    { label: t("patient.patientId"), value: mono(patient.patient_code) },
+    { label: t("site.book.patient"), value: a.person },
+    ...(a.person_phone ? [{ label: t("site.account.phone"), value: mono(`••••••${a.person_phone.slice(-4)}`) }] : []),
+    { label: t("patient.patientId"), value: mono(a.person_code) },
+    ...(a.mine ? [] : [{ label: t("site.slip.bookedBy"), value: patient.full_name }]),
     { label: t("site.book.service"), value: localName({ name: a.service, name_hi: a.service_hi }, locale) },
     {
       label: t("site.book.centre"),
@@ -79,6 +84,16 @@ export default async function SlipPage({ params, searchParams }: PageProps<"/pat
       </section>
       <div className="no-print flex flex-wrap gap-3">
         <PrintButton label={t("site.slip.print")} />
+        {a.status === "confirmed" && (
+          <>
+            <a href={`/patient/slip/${id}/calendar`} className={secondaryCta}>{t("site.slip.calendar")}</a>
+            {a.changeable && (
+              <Link href={`/book?service=${a.service_id}&centre=${a.facility_id}&change=${id}`} className={secondaryCta}>
+                {t("site.book.changeTime")}
+              </Link>
+            )}
+          </>
+        )}
         <Link href="/patient" className={secondaryCta}>{t("site.nav.mine")}</Link>
         <Link href="/book" className={secondaryCta}>{t("site.slip.another")}</Link>
       </div>

@@ -55,7 +55,7 @@ export async function recommendFacilities(
        left join public.facility_services fs on fs.facility_id = h.id and fs.service_id = sv.id
        left join public.appointment_slots sl on sl.facility_id = h.id and sl.service_id = sv.id
              and sl.slot_date = $2::date and sl.start_time = $3::time and sl.is_active
-      where sv.id = $1 and h.latitude is not null`,
+      where sv.id = $1 and h.latitude is not null and not h.is_directory`,
     [input.serviceId, input.date, input.time, today],
   );
 

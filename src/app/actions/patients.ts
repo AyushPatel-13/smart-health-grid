@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { OWNS } from "@/lib/booking/service";
 import { runDueAllocations } from "@/lib/allocation/runner";
 import { recommendFacilities } from "@/lib/allocation/recommend";
 import { cancelAppointment, registerPatient, submitRequest, verifyPatientAccess } from "@/lib/allocation/service";
@@ -137,7 +138,7 @@ export async function patientCancelAction(input: unknown): Promise<ActionResult>
   if (!p.success) return fail("VALIDATION", { reason: "validation.reasonMin" });
   try {
     await withSystem(async (q) => {
-      const own = await q.query(`select 1 from public.appointments where id = $1 and patient_id = $2`, [p.data.appointmentId, pid]);
+      const own = await q.query(`select 1 from public.appointments a where a.id = $1 and ${OWNS("a", 2)}`, [p.data.appointmentId, pid]);
       if (!own.length) throw new Error("APPOINTMENT_NOT_FOUND");
       await cancelAppointment(q, p.data.appointmentId, `Patient: ${p.data.reason}`, null);
     });

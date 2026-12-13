@@ -289,7 +289,7 @@ export interface RegisterInput {
   consentData: boolean;
   consentLocation: boolean;
   consentSms: boolean;
-  registeredVia: "self" | "assisted";
+  registeredVia: "self" | "assisted" | "on_behalf";
   registeredBy: string | null;
   isDemo: boolean;
   /** Client-generated key: replays return the same patient and PIN (offline-safe). */
@@ -310,7 +310,7 @@ export const roundCoord = (x: number) => Math.round(x * 1000) / 1000;
 
 export async function nearestDistrict(q: Queryable, lat: number, lon: number): Promise<string | null> {
   const rows = await q.query<{ district_id: string; latitude: number; longitude: number }>(
-    `select district_id, latitude, longitude from public.health_centres where latitude is not null`,
+    `select district_id, latitude, longitude from public.health_centres where latitude is not null and not is_directory`,
   );
   let best: { d: string; km: number } | null = null;
   for (const r of rows) {
@@ -407,7 +407,7 @@ export async function submitRequest(q: Queryable, input: RequestInput) {
     const centres = await q.query<{ id: string; name: string; facility_type: string; latitude: number; longitude: number }>(
       `select h.id, h.name, h.facility_type, h.latitude, h.longitude from public.health_centres h
          join public.facility_services fs on fs.facility_id = h.id and fs.service_id = $1 and fs.is_active
-        where h.operational_status <> 'non_operational' and h.latitude is not null`,
+        where h.operational_status <> 'non_operational' and h.latitude is not null and not h.is_directory`,
       [input.serviceId],
     );
     const nearest = centres

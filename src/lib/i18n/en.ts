@@ -826,7 +826,7 @@ const en = {
     SLOT_UNAVAILABLE: "That appointment time is no longer available. Please choose another.",
     SLOT_FULL: "Someone just took the last seat at that time. Please choose another.",
     TIME_CLASH: "You already have an appointment or request at that time.",
-    BOOKING_LIMIT: "You can hold up to 3 upcoming appointments. Cancel one to book another.",
+    BOOKING_LIMIT: "This mobile number already has an upcoming appointment. Cancel it, or change its time or place, to book again.",
     NOT_AUTHENTICATED: "Your session has expired. Please sign in again.",
     FORBIDDEN: "You are not authorised to perform this action for this centre.",
     INVALID_QUANTITY: "The quantity is invalid.",

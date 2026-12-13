@@ -103,3 +103,9 @@ html[data-locale-switching] main {
     animation: none !important;
   }
 }
+
+/* Health centre map symbols (src/components/public/centres-map.tsx) */
+.shg-pin svg { display: block; transition: transform 0.15s; }
+[data-zoom="far"] .shg-pin svg { transform: scale(0.5); }
+[data-zoom="mid"] .shg-pin svg { transform: scale(0.75); }
+.leaflet-container { font: inherit; }
