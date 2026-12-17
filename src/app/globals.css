@@ -109,3 +109,20 @@ html[data-locale-switching] main {
 [data-zoom="far"] .shg-pin svg { transform: scale(0.5); }
 [data-zoom="mid"] .shg-pin svg { transform: scale(0.75); }
 .leaflet-container { font: inherit; }
+
+/* Link pending bar (public navigation). */
+@keyframes shg-grow {
+  0% { transform: scaleX(0.05); }
+  70% { transform: scaleX(0.85); }
+  100% { transform: scaleX(1); opacity: 0.4; }
+}
+
+/* Pages ease in instead of snapping. */
+@keyframes shg-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.shg-page { animation: shg-fade-in 0.22s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .shg-page { animation: none; }
+}

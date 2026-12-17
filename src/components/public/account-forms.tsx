@@ -117,7 +117,7 @@ export function SignUpForm({ localities, next }: { localities: { value: string; 
       </Field>
       <Field label={t("site.account.locality")} htmlFor="a-loc" hint={t("site.account.localityHint")} error={district ? fields.locality : undefined}>
         <select id="a-loc" className={bigInput} value={v.locality} disabled={!district} aria-invalid={!!fields.locality && !!district} onChange={(e) => setV({ ...v, locality: e.target.value })}>
-          <option value="">{t("patient.selectLocality")}</option>
+          <option value="">{t("site.account.selectBlock")}</option>
           {blocks.map((l) => (
             <option key={l.value} value={l.value}>
               {l.name}

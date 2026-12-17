@@ -5,11 +5,17 @@ import { createServerClient } from "@supabase/ssr";
 // the Supabase session cookie. Real authorisation happens on the server
 // (getCurrentUser + role checks) and in Postgres RLS.
 
-const PUBLIC = ["/login", "/register", "/patient", "/book", "/centres", "/help", "/privacy", "/signin", "/signup", "/forgot", "/care", "/about"];
+// Staff pages: an anonymous visitor is sent to the staff sign-in. Any other
+// path (public pages, or a mistyped link that shows "page not found") is left alone.
+const STAFF = [
+  "/admin", "/alerts", "/allocation", "/attendance", "/audit", "/beds", "/dashboard", "/diagnostics", "/distribution",
+  "/facilities", "/footfall", "/forecasts", "/inventory", "/my-attendance", "/overload", "/queue", "/redistribution",
+  "/reports", "/risk", "/transfers", "/twin", "/workforce", "/api/reports",
+];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const isPublic = PUBLIC.some((p) => pathname === p || pathname.startsWith(p + "/"));
+  const isStaffPage = STAFF.some((p) => pathname === p || pathname.startsWith(p + "/"));
   const supabaseMode =
     process.env.SHG_DATA_MODE !== "demo" &&
     !!process.env.NEXT_PUBLIC_SUPABASE_URL &&
@@ -36,7 +42,7 @@ export async function proxy(request: NextRequest) {
     hasSession = !!request.cookies.get("shg_session")?.value;
   }
 
-  if (!hasSession && !isPublic && pathname !== "/") {
+  if (!hasSession && isStaffPage) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
@@ -46,5 +52,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw.js|offline.html|api/health|api/cron).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon|apple-icon|manifest.webmanifest|sw.js|offline.html|api/health|api/cron).*)"],
 };

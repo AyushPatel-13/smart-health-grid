@@ -30,7 +30,7 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
       </div>
       <header className="no-print border-b border-line bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-3">
-          <Link href="/" prefetch={false} className="flex items-center gap-2.5 pb-1">
+          <Link href="/" className="flex items-center gap-2.5 pb-1">
             <span className="grid size-10 place-items-center rounded-xl bg-teal-600 text-white">
               <HeartPulse className="size-6" aria-hidden />
             </span>
@@ -45,10 +45,10 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
               </form>
             ) : (
               <>
-                <Link href="/signin" prefetch={false} className="inline-flex min-h-10 items-center rounded-lg px-3 hover:bg-slate-100">
+                <Link href="/signin" className="inline-flex min-h-10 items-center rounded-lg px-3 hover:bg-slate-100">
                   {t("site.nav.signIn")}
                 </Link>
-                <Link href="/signup" prefetch={false} className="inline-flex min-h-10 items-center rounded-lg bg-brand-600 px-3.5 text-white hover:bg-brand-700">
+                <Link href="/signup" className="inline-flex min-h-10 items-center rounded-lg bg-brand-600 px-3.5 text-white hover:bg-brand-700">
                   {t("site.nav.signUp")}
                 </Link>
               </>
@@ -77,17 +77,17 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
           </div>
           <ul className="space-y-1.5">
             <li className="font-semibold text-white">{t("site.footer.visit")}</li>
-            <li><Link prefetch={false} href="/book" className={footerLink}>{t("site.nav.book")}</Link></li>
-            <li><Link prefetch={false} href="/patient" className={footerLink}>{t("site.nav.mine")}</Link></li>
-            <li><Link prefetch={false} href="/centres" className={footerLink}>{t("site.nav.centres")}</Link></li>
+            <li><Link href="/book" className={footerLink}>{t("site.nav.book")}</Link></li>
+            <li><Link href="/patient" className={footerLink}>{t("site.nav.mine")}</Link></li>
+            <li><Link href="/centres" className={footerLink}>{t("site.nav.centres")}</Link></li>
           </ul>
           <ul className="space-y-1.5">
             <li className="font-semibold text-white">{t("site.footer.info")}</li>
-            <li><Link prefetch={false} href="/care" className={footerLink}>{t("site.care.title")}</Link></li>
-            <li><Link prefetch={false} href="/about" className={footerLink}>{t("site.nav.about")}</Link></li>
-            <li><Link prefetch={false} href="/help" className={footerLink}>{t("site.help.title")}</Link></li>
-            <li><Link prefetch={false} href="/privacy" className={footerLink}>{t("site.privacy.title")}</Link></li>
-            <li><Link prefetch={false} href="/login" className={footerLink}>{t("patient.staffLogin")}</Link></li>
+            <li><Link href="/care" className={footerLink}>{t("site.care.title")}</Link></li>
+            <li><Link href="/about" className={footerLink}>{t("site.nav.about")}</Link></li>
+            <li><Link href="/help" className={footerLink}>{t("site.help.title")}</Link></li>
+            <li><Link href="/privacy" className={footerLink}>{t("site.privacy.title")}</Link></li>
+            <li><Link href="/login" className={footerLink}>{t("patient.staffLogin")}</Link></li>
           </ul>
         </div>
       </footer>

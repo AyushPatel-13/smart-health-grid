@@ -73,35 +73,73 @@ export function CentresMap({ compact = false, className }: { compact?: boolean; 
     [data, show, district],
   );
 
-  // Draw markers whenever the data or filters change.
+  // Zoomed out, centres are dots on one canvas, which stays smooth with
+  // 1,600 of them on a phone. Zoomed in, the ones in view get their symbols.
+  const fitted = useRef("");
   useEffect(() => {
     if (!ready || !layer.current || !map.current) return;
     let cancelled = false;
+    let detach: (() => void) | undefined;
     (async () => {
       const L = (await import("leaflet")).default;
-      if (cancelled || !layer.current) return;
-      layer.current.clearLayers();
+      const m = map.current;
+      if (cancelled || !layer.current || !m) return;
+      const canvas = L.canvas({ padding: 0.5 });
       const icons = {
         PHC: L.divIcon({ html: PHC_SVG, className: "shg-pin", iconSize: [18, 18], iconAnchor: [9, 9], popupAnchor: [0, -8] }),
         CHC: L.divIcon({ html: CHC_SVG, className: "shg-pin", iconSize: [24, 24], iconAnchor: [12, 12], popupAnchor: [0, -11] }),
         DEMO: L.divIcon({ html: DEMO_SVG, className: "shg-pin", iconSize: [18, 18], iconAnchor: [9, 9], popupAnchor: [0, -8] }),
       };
-      for (const c of visible) {
+      const popup = (c: MapCentre) => () => {
         const name = localName({ name: c[1], name_hi: c[2] }, locale);
         const place = [c[5], c[4]].filter(Boolean).join(", ");
         const kind = t(c[3] === "CHC" ? "site.centres.chc" : "site.centres.phc");
-        L.marker([c[6], c[7]], { icon: !c[8] ? icons.DEMO : icons[c[3]], title: name, alt: `${kind}: ${name}`, zIndexOffset: c[3] === "CHC" ? 500 : 0 })
-          .bindPopup(
-            `<strong>${esc(name)}</strong><br/><span>${esc(kind)}${c[8] ? "" : ` · ${esc(t("site.map.demo"))}`}</span><br/><span>${esc(place)}</span>` +
-              `<div style="margin-top:6px;display:flex;gap:12px"><a href="/book?centre=${c[0]}">${esc(t("site.centres.book"))}</a>` +
-              `<a href="https://www.google.com/maps/dir/?api=1&destination=${c[6]},${c[7]}" target="_blank" rel="noopener noreferrer">${esc(t("site.map.directions"))}</a></div>`,
-          )
-          .addTo(layer.current);
+        return (
+          `<strong>${esc(name)}</strong><br/><span>${esc(kind)}${c[8] ? "" : ` · ${esc(t("site.map.demo"))}`}</span><br/><span>${esc(place)}</span>` +
+          `<div style="margin-top:6px;display:flex;gap:12px"><a href="/book?centre=${c[0]}">${esc(t("site.centres.book"))}</a>` +
+          `<a href="https://www.google.com/maps/dir/?api=1&destination=${c[6]},${c[7]}" target="_blank" rel="noopener noreferrer">${esc(t("site.map.directions"))}</a></div>`
+        );
+      };
+      let mode = "";
+      const draw = () => {
+        const g = layer.current;
+        if (!g) return;
+        const near = m.getZoom() >= 9;
+        if (!near && mode === "dots") return;
+        g.clearLayers();
+        mode = near ? "symbols" : "dots";
+        if (!near) {
+          for (const c of visible) {
+            const chc = c[3] === "CHC";
+            L.circleMarker([c[6], c[7]], {
+              renderer: canvas, radius: chc ? 5 : 3.5, weight: 1, color: "#ffffff",
+              fillColor: !c[8] ? "#64748b" : chc ? "#dc2626" : "#1d4ed8", fillOpacity: 0.95,
+            }).bindPopup(popup(c)).addTo(g);
+          }
+          return;
+        }
+        const view = m.getBounds().pad(0.3);
+        for (const c of visible) {
+          if (!view.contains([c[6], c[7]])) continue;
+          const name = localName({ name: c[1], name_hi: c[2] }, locale);
+          const kind = t(c[3] === "CHC" ? "site.centres.chc" : "site.centres.phc");
+          L.marker([c[6], c[7]], { icon: !c[8] ? icons.DEMO : icons[c[3]], title: name, alt: `${kind}: ${name}`, zIndexOffset: c[3] === "CHC" ? 500 : 0 })
+            .bindPopup(popup(c))
+            .addTo(g);
+        }
+      };
+      draw();
+      m.on("moveend", draw);
+      detach = () => m.off("moveend", draw);
+      const key = `${district}|${visible.length}`;
+      if (district && visible.length && fitted.current !== key) {
+        fitted.current = key;
+        m.fitBounds(L.latLngBounds(visible.map((c) => [c[6], c[7]] as [number, number])).pad(0.15));
       }
-      if (district && visible.length) map.current!.fitBounds(L.latLngBounds(visible.map((c) => [c[6], c[7]] as [number, number])).pad(0.15));
     })();
     return () => {
       cancelled = true;
+      detach?.();
     };
   }, [ready, visible, district, locale, t]);
 

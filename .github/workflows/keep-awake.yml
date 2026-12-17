@@ -1,5 +1,6 @@
 # Pings the free Render demo so it does not sleep (free instances spin down
 # after 15 minutes idle). One always-on service fits Render's 750 free hours/month.
+# The health check also touches the database, so Supabase does not pause it.
 # Disable this workflow after judging to stop the pings.
 name: Keep demo awake
 
@@ -16,4 +17,4 @@ jobs:
     timeout-minutes: 3
     steps:
       - name: Ping live demo
-        run: curl --silent --show-error --output /dev/null --write-out "%{http_code}\n" --max-time 120 --retry 2 https://smart-health-grid.onrender.com/login
+        run: curl --silent --show-error --output /dev/null --write-out "%{http_code}\n" --max-time 120 --retry 2 https://smart-health-grid.onrender.com/api/health
