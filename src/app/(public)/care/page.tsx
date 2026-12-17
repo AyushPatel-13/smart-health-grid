@@ -18,6 +18,15 @@ const NEEDS = [
   { key: "n3", code: "SVC-IMM" },
   { key: "n4", code: "SVC-NCD" },
   { key: "n5", code: "SVC-TB" },
+  { key: "n7", code: "SVC-FEVER" },
+  { key: "n8", code: "SVC-LAB" },
+  { key: "n9", code: "SVC-PNC" },
+  { key: "n10", code: "SVC-FP" },
+  { key: "n11", code: "SVC-PAED" },
+  { key: "n12", code: "SVC-EYE" },
+  { key: "n13", code: "SVC-DENT" },
+  { key: "n14", code: "SVC-MH" },
+  { key: "n15", code: "SVC-AYUSH" },
   { key: "n6", code: "SVC-SPEC" },
 ] as const;
 
@@ -89,7 +98,7 @@ export default async function CarePage() {
           <CardHeader title={t("site.care.bringTitle")} />
           <CardBody>
             <ul className="list-disc space-y-1.5 pl-5 text-[14px]">
-              {(["b1", "b2", "b3", "b4", "b5"] as const).map((k) => (
+              {(["b1", "b6", "b2", "b3", "b4", "b5"] as const).map((k) => (
                 <li key={k}>{t(`site.care.${k}`)}</li>
               ))}
             </ul>

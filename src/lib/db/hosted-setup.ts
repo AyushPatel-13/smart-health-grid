@@ -6,6 +6,7 @@ import { ensureStaffAccounts, STAFF_EMAIL_DOMAIN } from "./staff-accounts";
 import type { DbBackend } from "./types";
 import { loadStateDirectory } from "./directory";
 import { dailyUpkeep } from "./upkeep";
+import { ensureServiceCatalog } from "../booking/catalog";
 
 export const MIN_STAFF_PASSWORD = 10;
 
@@ -39,6 +40,8 @@ export async function setupHostedDatabase(backend: DbBackend, staffPassword: str
   }
   const added = await backend.transaction((q) => loadStateDirectory(q));
   if (added) log(`Added ${added} health centres from the Madhya Pradesh directory.`);
+  const services = await backend.transaction((q) => ensureServiceCatalog(q));
+  if (services) log(`Added ${services} more services to the health centres.`);
   const passwordHash = hashPassword(staffPassword);
   const logins = await backend.transaction((q) => ensureStaffAccounts(q, passwordHash));
   if (logins) log(`Added ${logins} district and centre staff logins.`);

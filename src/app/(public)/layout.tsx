@@ -60,6 +60,7 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
             {patient && <NavLink href="/patient">{t("site.nav.mine")}</NavLink>}
             <NavLink href="/centres">{t("site.nav.centres")}</NavLink>
             <NavLink href="/care">{t("site.nav.care")}</NavLink>
+            <NavLink href="/schemes">{t("site.nav.schemes")}</NavLink>
             <NavLink href="/help">{t("site.nav.help")}</NavLink>
           </nav>
         </div>
@@ -84,6 +85,7 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
           <ul className="space-y-1.5">
             <li className="font-semibold text-white">{t("site.footer.info")}</li>
             <li><Link href="/care" className={footerLink}>{t("site.care.title")}</Link></li>
+            <li><Link href="/schemes" className={footerLink}>{t("site.schemes.title")}</Link></li>
             <li><Link href="/about" className={footerLink}>{t("site.nav.about")}</Link></li>
             <li><Link href="/help" className={footerLink}>{t("site.help.title")}</Link></li>
             <li><Link href="/privacy" className={footerLink}>{t("site.privacy.title")}</Link></li>

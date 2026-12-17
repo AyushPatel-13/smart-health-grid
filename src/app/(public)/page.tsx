@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Activity, Baby, HeartPulse, Scan, ShieldPlus, Siren, Stethoscope, Syringe, TestTube, type LucideIcon } from "lucide-react";
+import {
+  Activity, Baby, BadgeIndianRupee, Brain, Eye, FlaskConical, HeartHandshake, HeartPulse, Leaf, Scan, ShieldPlus, Siren, Smile, Stethoscope, Syringe,
+  TestTube, Thermometer, Users, type LucideIcon,
+} from "lucide-react";
 import { CentresMap } from "@/components/public/centres-map";
 import { rowCard, secondaryCta, tealCta } from "@/components/public/ui";
 import { getCurrentUser } from "@/lib/auth/user";
@@ -13,7 +16,8 @@ import { getI18n } from "@/lib/i18n/server";
 
 const ICONS: Record<string, LucideIcon> = {
   "SVC-OPD": Stethoscope, "SVC-ANC": Baby, "SVC-IMM": Syringe, "SVC-NCD": Activity, "SVC-TB": TestTube,
-  "SVC-SPEC": ShieldPlus, "SVC-XRAY": Scan, "SVC-EMG": Siren,
+  "SVC-SPEC": ShieldPlus, "SVC-XRAY": Scan, "SVC-EMG": Siren, "SVC-FEVER": Thermometer, "SVC-LAB": FlaskConical,
+  "SVC-PNC": HeartHandshake, "SVC-FP": Users, "SVC-AYUSH": Leaf, "SVC-PAED": Baby, "SVC-EYE": Eye, "SVC-DENT": Smile, "SVC-MH": Brain,
 };
 
 export default async function Home() {
@@ -127,6 +131,19 @@ export default async function Home() {
             );
           })}
         </ul>
+      </section>
+
+      <section aria-labelledby="schemes-promo" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-5">
+        <div className="flex items-start gap-3">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-amber-500 text-white">
+            <BadgeIndianRupee className="size-6" aria-hidden />
+          </span>
+          <div>
+            <h2 id="schemes-promo" className="text-[17px] font-semibold">{t("site.schemes.homeTitle")}</h2>
+            <p className="mt-0.5 text-[14px] text-ink-muted">{t("site.schemes.homeBody")}</p>
+          </div>
+        </div>
+        <Link href="/schemes" className={secondaryCta}>{t("site.schemes.homeCta")}</Link>
       </section>
 
       <section aria-labelledby="how">

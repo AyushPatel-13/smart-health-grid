@@ -13,8 +13,8 @@ export const DIRECTORY_STATE = "Madhya Pradesh";
 type Row = [district: string, block: string, type: "PHC" | "CHC", name: string, address: string | null, lat: number, lon: number, nin: string | null, area: string];
 const ROWS = directory.rows as Row[];
 
-const PHC_SERVICES = ["SVC-OPD", "SVC-ANC", "SVC-IMM", "SVC-NCD", "SVC-TB", "SVC-EMG"];
-const CHC_SERVICES = [...PHC_SERVICES, "SVC-SPEC", "SVC-XRAY"];
+const PHC_SERVICES = ["SVC-OPD", "SVC-ANC", "SVC-IMM", "SVC-NCD", "SVC-TB", "SVC-EMG", "SVC-FEVER", "SVC-LAB", "SVC-PNC", "SVC-FP", "SVC-AYUSH"];
+const CHC_SERVICES = [...PHC_SERVICES, "SVC-SPEC", "SVC-XRAY", "SVC-PAED", "SVC-EYE", "SVC-DENT", "SVC-MH"];
 
 const slug = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "");
 function centreCode(r: Row): string {

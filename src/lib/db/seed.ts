@@ -11,6 +11,7 @@
 import { addDays, istInstant, todayIST, weekday } from "../dates";
 import { loadStateDirectory } from "./directory";
 import { ensureStaffAccounts } from "./staff-accounts";
+import { ensureServiceCatalog } from "../booking/catalog";
 import { hashPassword } from "../auth/password";
 import { loadSnapshots } from "../data/snapshot";
 import { evaluateAll } from "../engine/evaluate";
@@ -694,6 +695,7 @@ export async function seedDemoData(backend: DbBackend, opts: SeedOptions = {}): 
     await q.query(`select set_config('request.jwt.claims', '', true)`);
     await evaluateAll(q, today);
     await loadStateDirectory(q);
+    await ensureServiceCatalog(q);
     await ensureStaffAccounts(q, hashPassword(opts.staffPassword ?? DEMO_PASSWORD));
 
     // Show an in-progress intervention: assign + acknowledge one critical alert.

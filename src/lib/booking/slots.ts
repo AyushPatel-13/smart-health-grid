@@ -10,6 +10,15 @@ export const SLOT_PLAN: Record<string, { times: string[]; phc: number; chc: numb
   "SVC-TB": { times: ["12:00"], phc: 2, chc: 3 },
   "SVC-SPEC": { times: ["10:00", "11:00", "14:00"], phc: 0, chc: 4 },
   "SVC-XRAY": { times: ["10:00", "14:00"], phc: 0, chc: 6 },
+  "SVC-FEVER": { times: ["09:00", "11:00", "14:00"], phc: 4, chc: 6 },
+  "SVC-LAB": { times: ["09:00", "10:00", "11:00"], phc: 6, chc: 12 },
+  "SVC-PNC": { times: ["10:00", "12:00"], phc: 3, chc: 5 },
+  "SVC-FP": { times: ["11:00", "15:00"], phc: 3, chc: 5 },
+  "SVC-AYUSH": { times: ["10:00", "11:00"], phc: 3, chc: 4 },
+  "SVC-PAED": { times: ["10:00", "11:00"], phc: 0, chc: 5 },
+  "SVC-EYE": { times: ["10:00", "12:00"], phc: 0, chc: 5 },
+  "SVC-DENT": { times: ["10:00", "11:00", "14:00"], phc: 0, chc: 4 },
+  "SVC-MH": { times: ["14:00"], phc: 0, chc: 3 },
 };
 
 /** Patients can book from today up to this many days ahead. */
