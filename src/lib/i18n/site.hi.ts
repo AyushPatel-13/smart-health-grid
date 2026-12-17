@@ -108,6 +108,8 @@ const site: Text<typeof en> = {
     forPerson: "{name} {phone} के लिए",
     bookedBy: "बुक करने वाले",
     cancelled: "यह अपॉइंटमेंट रद्द कर दिया गया है।",
+    whatsapp: "WhatsApp पर भेजें",
+    shareText: "स्वास्थ्य केंद्र अपॉइंटमेंट: {centre} में {service}, {when}। अपॉइंटमेंट नंबर {code}। कृपया 10 मिनट पहले पहुँचें।",
   },
   account: {
     signUpTitle: "अपना खाता बनाएँ",

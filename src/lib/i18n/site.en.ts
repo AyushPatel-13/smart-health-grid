@@ -105,6 +105,8 @@ const site = {
     calendar: "Add to calendar",
     forPerson: "For {name} {phone}",
     bookedBy: "Booked by",
+    whatsapp: "Share on WhatsApp",
+    shareText: "Health centre appointment: {service} at {centre}, {when}. Appointment number {code}. Please arrive 10 minutes early.",
   },
   account: {
     signUpTitle: "Create your account",

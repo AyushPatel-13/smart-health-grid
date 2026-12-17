@@ -23,11 +23,11 @@ export default async function SlipPage({ params, searchParams }: PageProps<"/pat
   const [a] = await withSystem((q) =>
     q.query<{
       appointment_code: string; status: string; slot_date: string; start_time: string; name: string; name_hi: string | null; service_id: string; facility_id: string; changeable: boolean;
-      address: string | null; service: string; service_hi: string | null; person: string; person_code: string; person_phone: string | null; mine: boolean;
+      address: string | null; service: string; service_hi: string | null; person: string; person_code: string; person_phone: string | null; mine: boolean; lat: number | null; lon: number | null;
     }>(
       `select a.appointment_code, a.status, a.service_id, a.facility_id, ((a.slot_date + a.start_time) > (now() at time zone 'Asia/Kolkata')) as changeable, a.slot_date, a.start_time::text as start_time, h.name, h.name_hi, h.address,
               s.name as service, s.name_hi as service_hi, p.full_name as person, p.patient_code as person_code, p.phone as person_phone,
-              a.patient_id = $2 as mine
+              a.patient_id = $2 as mine, h.latitude as lat, h.longitude as lon
          from public.appointments a join public.health_centres h on h.id = a.facility_id join public.services s on s.id = a.service_id
          join public.patients p on p.id = a.patient_id
         where a.id = $1 and ${OWNS("a", 2)}`,
@@ -35,6 +35,15 @@ export default async function SlipPage({ params, searchParams }: PageProps<"/pat
     ),
   );
   if (!a) notFound();
+  const when = `${formatDay(a.slot_date, locale)}, ${a.start_time.slice(0, 5)}`;
+  const directions = a.lat !== null ? `https://www.google.com/maps/dir/?api=1&destination=${a.lat},${a.lon}` : null;
+  // Only what the person needs to turn up: no phone number or Patient ID.
+  const shareText = t("site.slip.shareText", {
+    service: localName({ name: a.service, name_hi: a.service_hi }, locale),
+    centre: localName(a, locale),
+    when,
+    code: a.appointment_code,
+  }) + (directions ? `\n${directions}` : "");
   const mono = (v: string) => <span className="font-mono tracking-wide">{v}</span>;
   const rows = [
     { label: t("site.slip.number"), value: mono(a.appointment_code) },
@@ -52,7 +61,7 @@ export default async function SlipPage({ params, searchParams }: PageProps<"/pat
         </>
       ),
     },
-    { label: t("site.book.when"), value: `${formatDay(a.slot_date, locale)}, ${a.start_time.slice(0, 5)}` },
+    { label: t("site.book.when"), value: when },
   ];
   return (
     <div className="mx-auto max-w-xl space-y-4">
@@ -86,6 +95,17 @@ export default async function SlipPage({ params, searchParams }: PageProps<"/pat
         <PrintButton label={t("site.slip.print")} />
         {a.status === "confirmed" && (
           <>
+            {directions && (
+              <a href={directions} target="_blank" rel="noopener noreferrer" className={secondaryCta}>{t("site.map.directions")}</a>
+            )}
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={secondaryCta}
+            >
+              {t("site.slip.whatsapp")}
+            </a>
             <a href={`/patient/slip/${id}/calendar`} className={secondaryCta}>{t("site.slip.calendar")}</a>
             {a.changeable && (
               <Link href={`/book?service=${a.service_id}&centre=${a.facility_id}&change=${id}`} className={secondaryCta}>
